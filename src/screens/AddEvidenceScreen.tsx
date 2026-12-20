@@ -1,0 +1,376 @@
+import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { HelplineStrip } from '../components/HelplineStrip';
+import { Box } from '../components/ui/box';
+import { Button, ButtonText } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { HStack } from '../components/ui/hstack';
+import { Text } from '../components/ui/text';
+import { VStack } from '../components/ui/vstack';
+import { strings } from '../i18n/strings';
+import {
+  MAX_INTAKE_FILES,
+  type ArtifactDraft,
+  type IntakeSourceType,
+} from '../schemas/intake';
+import {
+  capturePhotoWithCamera,
+  pickDocumentFiles,
+  pickImageFromGallery,
+} from '../services/intakePickers';
+import {
+  deletePrivateCopy,
+  copyPickedFileToPrivateStorage,
+  type PickedIntakeFile,
+} from '../services/intakeService';
+import { formatBytes } from '../services/intakeGuards';
+import { useConsentStore } from '../store/consentStore';
+import { useIntakeStore } from '../store/intakeStore';
+import { colors, spacing } from '../theme/tokens';
+
+export function AddEvidenceScreen() {
+  const router = useRouter();
+  const language = useConsentStore((state) => state.language);
+  const items = useIntakeStore((state) => state.items);
+  const addItem = useIntakeStore((state) => state.addItem);
+  const removeItem = useIntakeStore((state) => state.removeItem);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const t = strings[language];
+  const isUrdu = language === 'ur';
+
+  const sourceLabel = (sourceType: IntakeSourceType): string => {
+    switch (sourceType) {
+      case 'screenshot_photo':
+        return t.pathScreenshotPhoto;
+      case 'chat_export':
+        return t.pathChatExport;
+      case 'document':
+        return t.pathDocument;
+      default:
+        return sourceType;
+    }
+  };
+
+  const ingestFiles = async (
+    files: PickedIntakeFile[],
+    sourceType: IntakeSourceType,
+    sourceMethod: 'camera' | 'gallery' | 'document_picker',
+  ) => {
+    let added = 0;
+    for (const file of files) {
+      try {
+        const existingCount = useIntakeStore.getState().items.length;
+        const draft = await copyPickedFileToPrivateStorage({
+          file,
+          sourceType,
+          sourceMethod,
+          existingCount,
+        });
+        const result = addItem(draft);
+        if (!result.ok) {
+          setError(
+            result.code === 'too_many_files'
+              ? t.intakeErrors.too_many_files
+              : t.intakeErrors.copy_failed,
+          );
+          break;
+        }
+        added += 1;
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : t.intakeErrors.generic);
+        break;
+      }
+    }
+    if (added > 0) {
+      setNotice(`${t.addedNoticePrefix} ${added}`);
+    }
+  };
+
+  const runPicker = async (
+    picker: () => Promise<PickedIntakeFile | PickedIntakeFile[] | null>,
+    sourceType: IntakeSourceType,
+    sourceMethod: 'camera' | 'gallery' | 'document_picker',
+  ) => {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const picked = await picker();
+      if (!picked) {
+        return;
+      }
+      const files = Array.isArray(picked) ? picked : [picked];
+      if (files.length === 0) {
+        return;
+      }
+      await ingestFiles(files, sourceType, sourceMethod);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t.intakeErrors.generic);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemove = (item: ArtifactDraft) => {
+    const removed = removeItem(item.id);
+    if (removed) {
+      deletePrivateCopy(removed.localUri);
+    }
+  };
+
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      accessibilityLabel="Add evidence"
+    >
+      <HStack className="items-center justify-between" space="sm">
+        <Text size="2xl" bold className="text-foreground" style={isUrdu ? styles.urduTitle : undefined}>
+          {t.addEvidenceTitle}
+        </Text>
+        <Button
+          testID="intake-back-home"
+          variant="ghost"
+          size="sm"
+          accessibilityLabel={t.backHome}
+          onPress={() => router.replace('/home')}
+          style={styles.smallButton}
+        >
+          <ButtonText>{t.backHome}</ButtonText>
+        </Button>
+      </HStack>
+
+      <Text
+        className="text-muted-foreground"
+        style={isUrdu ? styles.urduBody : undefined}
+      >
+        {t.addEvidenceIntro}
+      </Text>
+      <Text
+        size="xs"
+        className="text-muted-foreground"
+        style={isUrdu ? styles.urduBody : undefined}
+      >
+        {t.addEvidenceLimits}
+      </Text>
+
+      {error ? (
+        <Text testID="intake-error" className="text-destructive" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+      {notice ? (
+        <Text testID="intake-notice" size="sm" className="text-success">
+          {notice}
+        </Text>
+      ) : null}
+
+      <VStack space="sm" className="gap-3">
+        <Card testID="path-screenshot-photo" className="gap-2 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.pathScreenshotPhoto}
+          </Text>
+          <HStack space="sm" className="flex-wrap gap-2">
+            <Button
+              testID="intake-take-photo"
+              variant="outline"
+              accessibilityLabel={t.takePhoto}
+              isDisabled={busy}
+              disabled={busy}
+              onPress={() => runPicker(capturePhotoWithCamera, 'screenshot_photo', 'camera')}
+              style={styles.action}
+            >
+              <ButtonText>{t.takePhoto}</ButtonText>
+            </Button>
+            <Button
+              testID="intake-choose-photo"
+              accessibilityLabel={t.choosePhoto}
+              isDisabled={busy}
+              disabled={busy}
+              onPress={() => runPicker(pickImageFromGallery, 'screenshot_photo', 'gallery')}
+              style={styles.action}
+            >
+              <ButtonText>{t.choosePhoto}</ButtonText>
+            </Button>
+          </HStack>
+        </Card>
+
+        <Card testID="path-chat-export" className="gap-2 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.pathChatExport}
+          </Text>
+          <Text size="xs" className="text-muted-foreground">
+            {t.pathChatExportHint}
+          </Text>
+          <Button
+            testID="intake-chat-export"
+            variant="outline"
+            accessibilityLabel={t.importChatExport}
+            isDisabled={busy}
+            disabled={busy}
+            onPress={() =>
+              runPicker(
+                () => pickDocumentFiles('chat_export'),
+                'chat_export',
+                'document_picker',
+              )
+            }
+            style={styles.action}
+          >
+            <ButtonText>{t.importChatExport}</ButtonText>
+          </Button>
+        </Card>
+
+        <Card testID="path-link-profile" className="gap-1 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.pathLink}
+          </Text>
+          <Text size="xs" className="text-muted-foreground">
+            {t.pathPlanned}
+          </Text>
+        </Card>
+
+        <Card testID="path-audio" className="gap-1 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.pathAudio}
+          </Text>
+          <Text size="xs" className="text-muted-foreground">
+            {t.pathPlanned}
+          </Text>
+        </Card>
+
+        <Card testID="path-video" className="gap-1 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.pathVideo}
+          </Text>
+          <Text size="xs" className="text-muted-foreground">
+            {t.pathPlanned}
+          </Text>
+        </Card>
+
+        <Card testID="path-document" className="gap-2 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.pathDocument}
+          </Text>
+          <Text size="xs" className="text-muted-foreground">
+            {t.pathDocumentHint}
+          </Text>
+          <Button
+            testID="intake-choose-document"
+            variant="outline"
+            accessibilityLabel={t.chooseDocument}
+            isDisabled={busy}
+            disabled={busy}
+            onPress={() =>
+              runPicker(() => pickDocumentFiles('document'), 'document', 'document_picker')
+            }
+            style={styles.action}
+          >
+            <ButtonText>{t.chooseDocument}</ButtonText>
+          </Button>
+        </Card>
+
+        <Card testID="path-manual-note" className="gap-1 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.pathManualNote}
+          </Text>
+          <Text size="xs" className="text-muted-foreground">
+            {t.pathPlanned}
+          </Text>
+        </Card>
+      </VStack>
+
+      <Card className="gap-2 border-border bg-card p-3">
+        <Text testID="intake-count" bold className="text-foreground">
+          {`${t.savedCountPrefix}: ${items.length} / ${MAX_INTAKE_FILES}`}
+        </Text>
+        <Text size="xs" className="text-muted-foreground" style={isUrdu ? styles.urduBody : undefined}>
+          {t.addEvidencePrivateNote}
+        </Text>
+        {items.length === 0 ? (
+          <Text testID="intake-empty" className="text-muted-foreground">
+            {t.addEvidenceEmpty}
+          </Text>
+        ) : (
+          <VStack space="sm" className="gap-2">
+            {items.map((item) => (
+              <Box
+                key={item.id}
+                testID={`intake-item-${item.id}`}
+                className="flex-row items-center justify-between gap-2 rounded-lg border border-border p-2"
+              >
+                <VStack className="flex-1 gap-1">
+                  <Text bold className="text-foreground">
+                    {item.fileName}
+                  </Text>
+                  <Text size="xs" className="text-muted-foreground">
+                    {`${sourceLabel(item.sourceType)} • ${formatBytes(item.sizeBytes)}`}
+                  </Text>
+                </VStack>
+                <Button
+                  testID={`intake-remove-${item.id}`}
+                  variant="outline"
+                  size="sm"
+                  accessibilityLabel={`${t.remove} ${item.fileName}`}
+                  onPress={() => handleRemove(item)}
+                  style={styles.removeButton}
+                >
+                  <ButtonText>{t.remove}</ButtonText>
+                </Button>
+              </Box>
+            ))}
+          </VStack>
+        )}
+      </Card>
+
+      <Box className="mt-4">
+        <HelplineStrip />
+      </Box>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: colors.background,
+  },
+  content: {
+    padding: spacing.md,
+    paddingBottom: spacing.xl,
+    gap: spacing.sm,
+  },
+  smallButton: {
+    minHeight: 48,
+    minWidth: 48,
+  },
+  action: {
+    minHeight: 48,
+  },
+  removeButton: {
+    minHeight: 48,
+    minWidth: 48,
+  },
+  urduTitle: {
+    writingDirection: 'rtl',
+    textAlign: 'right',
+    lineHeight: 42,
+  },
+  urduHeading: {
+    writingDirection: 'rtl',
+    textAlign: 'right',
+    lineHeight: 34,
+  },
+  urduBody: {
+    writingDirection: 'rtl',
+    textAlign: 'right',
+    lineHeight: 32,
+  },
+});

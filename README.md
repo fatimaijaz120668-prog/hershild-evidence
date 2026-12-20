@@ -16,7 +16,7 @@ structured complaint statement — entirely on their own phone.
 
 ## Stack
 
-Expo SDK 55, React Native, TypeScript, Expo Router, React Native Paper,
+Expo SDK 58, React Native 0.88, TypeScript, Expo Router, React Native Paper,
 Zustand, Zod, SQLite with SQLCipher, Android Keystore, SHA-256, PDF/ZIP export,
 Jest, React Native Testing Library and Maestro.
 
@@ -24,8 +24,8 @@ Jest, React Native Testing Library and Maestro.
 
 - Node.js 24+
 - npm 12+
+- Android device with **Expo Go SDK 58** installed (current scaffold), or
 - Android Studio / Android SDK for a local Android build (or EAS Build)
-- Android device or emulator for testing
 
 ## Setup
 

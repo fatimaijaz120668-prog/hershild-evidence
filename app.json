@@ -6,7 +6,9 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "hershildeevidence",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "android": {
       "package": "com.hershildeevidence.app"
     },
@@ -29,7 +31,24 @@
           "barcodeScannerEnabled": false
         }
       ],
-      "expo-document-picker"
+      "expo-document-picker",
+      [
+        "expo-share-intent",
+        {
+          "disableIOS": true,
+          "androidIntentFilters": [
+            "image/*",
+            "text/*",
+            "application/pdf",
+            "application/zip",
+            "application/x-zip-compressed"
+          ],
+          "androidMultiIntentFilters": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ]
     ]
   }
 }

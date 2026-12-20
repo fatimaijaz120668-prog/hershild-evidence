@@ -25,9 +25,11 @@ Library and Maestro.
 
 - Node.js 24+
 - npm 12+
-- Android device with **Expo Go SDK 58** installed (current scaffold; UniWind
-  needs no custom native build), or
-- Android Studio / Android SDK for a local Android build (or EAS Build)
+- Android device with **Expo Go SDK 58** installed for Steps 01–02, or
+- Android Studio / Android SDK for a local development build or APK (`npm run
+  android` runs `expo run:android`; EAS Build also works) — **required for
+  Android share-sheet intake**, because `expo-share-intent` is a native module
+  that is not bundled in Expo Go
 - Android permissions requested only when used: camera and photo library
   (microphone/audio recording is blocked for now)
 
@@ -39,7 +41,9 @@ npm start
 ```
 
 Open the app in an Android emulator or device from the Expo CLI, or build an
-installable APK with EAS Build or local Gradle.
+installable APK with EAS Build or local Gradle. For share-sheet testing, use a
+development build (`npm run android`) or an installed APK: Expo Go cannot
+receive shares from other apps (the share-intent hook safely no-ops there).
 
 ## Capture and intake (Step 02)
 
@@ -63,9 +67,25 @@ permission denial, a cancelled picker and a copy failure. Removing an item asks
 for confirmation before deleting its private copy. Home shows the saved count
 and links to Add evidence.
 
-Not in Step 02 yet: SHA-256 hashing, SQLCipher/Keystore vault storage, PDF/ZIP
-export, and Android share-sheet intake (native intent filters; tracked as the
-follow-up `feat/02b-share-sheet-intake`).
+### Android share-sheet intake (Step 02b)
+
+Sharing an image, PDF, `.txt` or `.zip` file **to** HerShield Evidence from
+another app (for example, a gallery screenshot or a WhatsApp chat export)
+routes into `Add evidence` and copies the shared file into the same private
+storage through `sourceMethod: 'share_sheet'`. The `expo-share-intent` config
+plugin registers Android `ACTION_SEND` filters for `image/*`, `text/*`,
+`application/pdf`, `application/zip` and `application/x-zip-compressed`, plus
+`ACTION_SEND_MULTIPLE` for images and PDFs. Shared text or links are received
+but not stored yet; the screen shows a readable message explaining that links
+and manual notes arrive in a later step. Consent is never bypassed: before
+consent is recorded, the pending share waits in memory.
+
+The native module is not included in Expo Go, so build a development client or
+APK to test external shares (`npx expo prebuild --platform android`, then
+`npm run android` or EAS Build). In Expo Go the rest of the app still runs.
+
+Not in Step 02/02b yet: SHA-256 hashing, SQLCipher/Keystore vault storage and
+PDF/ZIP export.
 
 ## Styling system
 
@@ -95,6 +115,8 @@ context engine. The app follows the four codebase-guidance documents
 - **Step 02:** capture/import intake for screenshots/photos, chat exports and
   PDFs into app-private storage, with 10 × 10 MB guardrails, Home entry point
   and Jest/RNTL tests.
+- **Step 02b:** Android share-sheet intake for images, PDFs and `.txt`/`.zip`
+  chat exports via `expo-share-intent`, gated by consent, with tests.
 
 Hashing, encrypted vault storage, timeline/parsers, complaint form, PDF/ZIP
 bundle export, privacy tiers, safety/deletion controls and evaluation are built

@@ -10,7 +10,12 @@ export const intakeSourceTypes = [
 ] as const;
 export type IntakeSourceType = (typeof intakeSourceTypes)[number];
 
-export const intakeSourceMethods = ['camera', 'gallery', 'document_picker'] as const;
+export const intakeSourceMethods = [
+  'camera',
+  'gallery',
+  'document_picker',
+  'share_sheet',
+] as const;
 export type IntakeSourceMethod = (typeof intakeSourceMethods)[number];
 
 export const artifactStatuses = ['ready', 'failed'] as const;

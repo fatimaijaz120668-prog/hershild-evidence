@@ -53,6 +53,9 @@ export interface AppStrings {
   removeConfirmBody: string;
   cancel: string;
   addedNoticePrefix: string;
+  shareSheetTitle: string;
+  shareSheetTextUnsupported: string;
+  shareSheetUnsupportedFiles: string;
   intakeErrors: Record<IntakeMessageCode, string>;
 }
 
@@ -104,6 +107,11 @@ export const strings: Record<Language, AppStrings> = {
     removeConfirmBody: 'This deletes the private copy of "{name}".',
     cancel: 'Cancel',
     addedNoticePrefix: 'Added',
+    shareSheetTitle: 'Shared to HerShield',
+    shareSheetTextUnsupported:
+      'Shared text or links cannot be saved yet. Use this screen to add screenshots, chat exports or PDFs.',
+    shareSheetUnsupportedFiles:
+      'Some shared files were skipped because their type is not supported here.',
     intakeErrors: {
       permission_denied:
         'Permission was denied. Allow access in Android settings or choose another option.',
@@ -166,6 +174,11 @@ export const strings: Record<Language, AppStrings> = {
     removeConfirmBody: 'یہ "{name}" کی نجی کاپی حذف کر دے گا۔',
     cancel: 'منسوخ کریں',
     addedNoticePrefix: 'شامل کیا گیا',
+    shareSheetTitle: 'ہرشیلڈ کو شیئر کیا گیا',
+    shareSheetTextUnsupported:
+      'شیئر کردہ متن یا لنک ابھی محفوظ نہیں ہو سکتے۔ یہاں سے اسکرین شاٹ، چیٹ ایکسپورٹ یا PDF شامل کریں۔',
+    shareSheetUnsupportedFiles:
+      'کچھ شیئر کردہ فائلیں چھوڑ دی گئیں کیونکہ یہ قسم یہاں سپورٹ نہیں کرتی۔',
     intakeErrors: {
       permission_denied:
         'اجازت سے انکار کیا گیا۔ اینڈرائیڈ سیٹنگز میں اجازت دیں یا دوسرا آپشن منتخب کریں۔',

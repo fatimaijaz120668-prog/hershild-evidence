@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useShareIntentContext } from 'expo-share-intent';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { HelplineStrip } from '../components/HelplineStrip';
@@ -13,6 +14,7 @@ import { strings } from '../i18n/strings';
 import {
   MAX_INTAKE_FILES,
   type ArtifactDraft,
+  type IntakeSourceMethod,
   type IntakeSourceType,
 } from '../schemas/intake';
 import {
@@ -28,6 +30,11 @@ import {
   type PickedIntakeFile,
 } from '../services/intakeService';
 import { formatBytes } from '../services/intakeGuards';
+import {
+  shareIntentToIntakeSelection,
+  sharedIntakeKey,
+  type SharedIntakeEntry,
+} from '../services/shareIntentIntake';
 import { useConsentStore } from '../store/consentStore';
 import { useIntakeStore } from '../store/intakeStore';
 import { colors, spacing } from '../theme/tokens';
@@ -41,6 +48,8 @@ export function AddEvidenceScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
+  const handledShareKey = useRef<string | null>(null);
   const t = strings[language];
   const isUrdu = language === 'ur';
 
@@ -64,13 +73,12 @@ export function AddEvidenceScreen() {
     }
   };
 
-  const ingestFiles = async (
-    files: PickedIntakeFile[],
-    sourceType: IntakeSourceType,
-    sourceMethod: 'camera' | 'gallery' | 'document_picker',
-  ) => {
+  const ingestEntries = async (
+    entries: SharedIntakeEntry[],
+    sourceMethod: IntakeSourceMethod,
+  ): Promise<number> => {
     let added = 0;
-    for (const file of files) {
+    for (const { file, sourceType } of entries) {
       try {
         const existingCount = useIntakeStore.getState().items.length;
         const draft = await copyPickedFileToPrivateStorage({
@@ -95,15 +103,54 @@ export function AddEvidenceScreen() {
         break;
       }
     }
-    if (added > 0) {
-      setNotice(`${t.addedNoticePrefix} ${added}`);
-    }
+    return added;
   };
+
+  useEffect(() => {
+    if (!hasShareIntent) {
+      handledShareKey.current = null;
+      return;
+    }
+    const key = sharedIntakeKey(shareIntent);
+    if (handledShareKey.current === key) {
+      return;
+    }
+    handledShareKey.current = key;
+    const selection = shareIntentToIntakeSelection(shareIntent);
+    if (selection.accepted.length === 0) {
+      setNotice(null);
+      setError(
+        selection.hasText
+          ? t.shareSheetTextUnsupported
+          : t.intakeErrors.unsupported_type,
+      );
+      resetShareIntent();
+      return;
+    }
+    const runSharedIntake = async () => {
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      try {
+        const added = await ingestEntries(selection.accepted, 'share_sheet');
+        if (selection.unsupportedCount > 0) {
+          setError(t.shareSheetUnsupportedFiles);
+        }
+        if (added > 0) {
+          setNotice(`${t.addedNoticePrefix} ${added}`);
+        }
+      } finally {
+        setBusy(false);
+        resetShareIntent();
+      }
+    };
+    void runSharedIntake();
+  }, [hasShareIntent, shareIntent, resetShareIntent, t]);
 
   const runPicker = async (
     picker: () => Promise<PickedIntakeFile | PickedIntakeFile[] | null>,
     sourceType: IntakeSourceType,
-    sourceMethod: 'camera' | 'gallery' | 'document_picker',
+    sourceMethod: IntakeSourceMethod,
   ) => {
     if (busy) {
       return;
@@ -120,7 +167,13 @@ export function AddEvidenceScreen() {
       if (files.length === 0) {
         return;
       }
-      await ingestFiles(files, sourceType, sourceMethod);
+      const added = await ingestEntries(
+        files.map((file) => ({ file, sourceType })),
+        sourceMethod,
+      );
+      if (added > 0) {
+        setNotice(`${t.addedNoticePrefix} ${added}`);
+      }
     } catch (caught) {
       setError(errorMessageFor(caught));
     } finally {
@@ -184,6 +237,11 @@ export function AddEvidenceScreen() {
         {t.addEvidenceLimits}
       </Text>
 
+      {hasShareIntent ? (
+        <Text testID="share-sheet-heading" size="sm" bold className="text-primary">
+          {t.shareSheetTitle}
+        </Text>
+      ) : null}
       {error ? (
         <Text testID="intake-error" className="text-destructive" accessibilityLiveRegion="polite">
           {error}

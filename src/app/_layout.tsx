@@ -4,12 +4,14 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 
+import { ShareIntentListener } from '../components/ShareIntentListener';
 import { AppProviders } from '../providers/AppProviders';
 import { colors } from '../theme/tokens';
 
 export default function RootLayout() {
   return (
     <AppProviders>
+      <ShareIntentListener />
       <StatusBar style="dark" />
       <Stack
         screenOptions={{

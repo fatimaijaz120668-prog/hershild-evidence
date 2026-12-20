@@ -20,7 +20,7 @@ type DocumentKind = 'chat_export' | 'document';
 type CopyPickedInput = {
   file: PickedIntakeFile;
   sourceType: 'screenshot_photo' | 'chat_export' | 'document';
-  sourceMethod: 'camera' | 'gallery' | 'document_picker';
+  sourceMethod: 'camera' | 'gallery' | 'document_picker' | 'share_sheet';
   existingCount: number;
 };
 const mockCapture = jest.fn<() => Promise<PickedIntakeFile | null>>();
@@ -28,9 +28,36 @@ const mockPickGallery = jest.fn<() => Promise<PickedIntakeFile | null>>();
 const mockPickDocument = jest.fn<(kind: DocumentKind) => Promise<PickedIntakeFile[] | null>>();
 const mockCopy = jest.fn<(input: CopyPickedInput) => Promise<ArtifactDraft>>();
 const mockDelete = jest.fn<(uri: string) => void>();
+const mockResetShareIntent = jest.fn();
+let mockHasShareIntent = false;
+let mockShareIntent: {
+  files: Array<{
+    path: string;
+    fileName: string;
+    mimeType: string;
+    size: number | null;
+    width: number | null;
+    height: number | null;
+    duration: number | null;
+  }> | null;
+  text: string | null;
+  webUrl: string | null;
+  type: 'media' | 'file' | 'text' | 'weburl' | null;
+} = { files: null, text: null, webUrl: null, type: null };
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: mockPush }),
+}));
+
+jest.mock('expo-share-intent', () => ({
+  useShareIntentContext: () => ({
+    isReady: true,
+    hasShareIntent: mockHasShareIntent,
+    shareIntent: mockShareIntent,
+    resetShareIntent: mockResetShareIntent,
+    error: null,
+  }),
+  ShareIntentProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 jest.mock('../services/intakePickers', () => {
@@ -99,6 +126,9 @@ describe('AddEvidenceScreen', () => {
     mockPickDocument.mockReset();
     mockCopy.mockReset();
     mockDelete.mockReset();
+    mockResetShareIntent.mockClear();
+    mockHasShareIntent = false;
+    mockShareIntent = { files: null, text: null, webUrl: null, type: null };
   });
 
   afterEach(() => {
@@ -298,6 +328,103 @@ describe('AddEvidenceScreen', () => {
     await waitFor(() => {
       expect(screen.getByTestId('intake-count')).toHaveTextContent('Saved files: 0 / 10');
     });
+  });
+
+  it('auto-imports a shared image through the share-sheet path', async () => {
+    const sharedPath = 'file:///cache/shared.png';
+    mockHasShareIntent = true;
+    mockShareIntent = {
+      files: [
+        {
+          path: sharedPath,
+          fileName: 'shared.png',
+          mimeType: 'image/png',
+          size: 2048,
+          width: null,
+          height: null,
+          duration: null,
+        },
+      ],
+      text: null,
+      webUrl: null,
+      type: 'media',
+    };
+    mockCopy.mockResolvedValueOnce({
+      ...makeDraft('art_shared', 'shared.png'),
+      sourceMethod: 'share_sheet',
+    });
+
+    await renderScreen();
+
+    await waitFor(() => {
+      expect(mockCopy).toHaveBeenCalledWith({
+        file: {
+          uri: sharedPath,
+          fileName: 'shared.png',
+          mimeType: 'image/png',
+          sizeBytes: 2048,
+        },
+        sourceType: 'screenshot_photo',
+        sourceMethod: 'share_sheet',
+        existingCount: 0,
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('intake-count')).toHaveTextContent('Saved files: 1 / 10');
+    });
+    expect(screen.getByTestId('intake-notice')).toHaveTextContent('Added 1');
+    expect(mockResetShareIntent).toHaveBeenCalledTimes(1);
+    expect(useIntakeStore.getState().items).toHaveLength(1);
+  });
+
+  it('shows a readable message for shared text and resets the intent', async () => {
+    mockHasShareIntent = true;
+    mockShareIntent = {
+      files: null,
+      text: 'Look at https://example.com',
+      webUrl: 'https://example.com',
+      type: 'weburl',
+    };
+
+    await renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('intake-error')).toHaveTextContent(
+        'Shared text or links cannot be saved yet. Use this screen to add screenshots, chat exports or PDFs.',
+      );
+    });
+    expect(mockCopy).not.toHaveBeenCalled();
+    expect(mockResetShareIntent).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an unsupported shared file without copying it', async () => {
+    mockHasShareIntent = true;
+    mockShareIntent = {
+      files: [
+        {
+          path: 'content://docs/clip.mp4',
+          fileName: 'clip.mp4',
+          mimeType: 'video/mp4',
+          size: 8192,
+          width: null,
+          height: null,
+          duration: null,
+        },
+      ],
+      text: null,
+      webUrl: null,
+      type: 'file',
+    };
+
+    await renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('intake-error')).toHaveTextContent(
+        'That file type is not supported here. Choose an image, a .txt/.zip chat export or a PDF.',
+      );
+    });
+    expect(mockCopy).not.toHaveBeenCalled();
+    expect(mockResetShareIntent).toHaveBeenCalledTimes(1);
   });
 
   it('navigates back to home', async () => {

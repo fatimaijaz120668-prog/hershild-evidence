@@ -1,7 +1,9 @@
 import React from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Linking, StyleSheet, View } from 'react-native';
 
+import { Pressable } from './ui/pressable';
+import { Text } from './ui/text';
+import { VStack } from './ui/vstack';
 import { HELPLINES } from '../constants/helplines';
 import { colors, spacing, touchTarget } from '../theme/tokens';
 
@@ -11,8 +13,12 @@ export function HelplineStrip() {
   };
 
   return (
-    <View style={styles.container} accessibilityLabel="Helpline numbers">
-      <Text variant="labelLarge" style={styles.heading}>
+    <VStack
+      className="gap-2 border-t border-border pt-4"
+      accessibilityLabel="Helpline numbers"
+      style={styles.container}
+    >
+      <Text size="xs" bold className="uppercase text-muted-foreground" style={styles.heading}>
         Helplines
       </Text>
       <View style={styles.list}>
@@ -22,18 +28,19 @@ export function HelplineStrip() {
             accessibilityRole="button"
             accessibilityLabel={`Call ${helpline.label} on ${helpline.display}`}
             onPress={() => handleCall(helpline.dialNumber)}
+            className="justify-center rounded-lg border border-border bg-card px-2 py-1"
             style={styles.item}
           >
-            <Text variant="labelMedium" style={styles.label}>
+            <Text size="2xs" className="text-muted-foreground">
               {helpline.label}
             </Text>
-            <Text variant="bodyMedium" style={styles.number}>
+            <Text size="sm" className="text-primary">
               {helpline.display}
             </Text>
           </Pressable>
         ))}
       </View>
-    </View>
+    </VStack>
   );
 }
 
@@ -61,11 +68,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     backgroundColor: colors.surface,
-  },
-  label: {
-    color: colors.mutedText,
-  },
-  number: {
-    color: colors.primary,
   },
 });

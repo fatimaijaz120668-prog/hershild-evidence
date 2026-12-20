@@ -1,8 +1,7 @@
 import React from 'react';
-import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { paperTheme } from '../theme/paperTheme';
+import { GluestackUIProvider } from '../components/ui/gluestack-ui-provider';
 
 interface AppProvidersProps {
   children: React.ReactNode;
@@ -11,7 +10,7 @@ interface AppProvidersProps {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <SafeAreaProvider>
-      <PaperProvider theme={paperTheme}>{children}</PaperProvider>
+      <GluestackUIProvider mode="light">{children}</GluestackUIProvider>
     </SafeAreaProvider>
   );
 }

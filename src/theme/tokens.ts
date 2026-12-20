@@ -40,6 +40,8 @@ export const typography = {
 
 export const rtl = {
   supported: true,
-  writingDirection: (language: 'en' | 'ur') => (language === 'ur' ? 'rtl' : 'ltr'),
-  textAlign: (language: 'en' | 'ur') => (language === 'ur' ? 'right' : 'left'),
+  writingDirection: (language: 'en' | 'ur'): 'rtl' | 'ltr' =>
+    language === 'ur' ? 'rtl' : 'ltr',
+  textAlign: (language: 'en' | 'ur'): 'right' | 'left' =>
+    language === 'ur' ? 'right' : 'left',
 } as const;

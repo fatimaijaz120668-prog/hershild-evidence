@@ -1,12 +1,11 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { PaperProvider } from 'react-native-paper';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { GluestackUIProvider } from '../components/ui/gluestack-ui-provider';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { useConsentStore } from '../store/consentStore';
-import { paperTheme } from '../theme/paperTheme';
 import { CONSENT_VERSION } from '../schemas/consent';
 
 const mockReplace = jest.fn();
@@ -17,9 +16,9 @@ jest.mock('expo-router', () => ({
 
 async function renderOnboarding() {
   return render(
-    <PaperProvider theme={paperTheme}>
+    <GluestackUIProvider mode="light">
       <OnboardingScreen />
-    </PaperProvider>,
+    </GluestackUIProvider>,
   );
 }
 

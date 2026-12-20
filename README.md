@@ -16,15 +16,17 @@ structured complaint statement — entirely on their own phone.
 
 ## Stack
 
-Expo SDK 58, React Native 0.88, TypeScript, Expo Router, React Native Paper,
-Zustand, Zod, SQLite with SQLCipher, Android Keystore, SHA-256, PDF/ZIP export,
-Jest, React Native Testing Library and Maestro.
+Expo SDK 58, React Native 0.88, TypeScript, Expo Router, **gluestack-ui v5**
+(gluestack.io) with Tailwind CSS v4 via UniWind, Zustand, Zod, SQLite with
+SQLCipher, Android Keystore, SHA-256, PDF/ZIP export, Jest, React Native Testing
+Library and Maestro.
 
 ## Requirements
 
 - Node.js 24+
 - npm 12+
-- Android device with **Expo Go SDK 58** installed (current scaffold), or
+- Android device with **Expo Go SDK 58** installed (current scaffold; UniWind
+  needs no custom native build), or
 - Android Studio / Android SDK for a local Android build (or EAS Build)
 
 ## Setup
@@ -36,6 +38,14 @@ npm start
 
 Open the app in an Android emulator or device from the Expo CLI, or build an
 installable APK with EAS Build or local Gradle.
+
+## Styling system
+
+UI components live in `src/components/ui/` (copied from the gluestack-ui v5
+expo-uniwind starter kit) and are themed by `global.css` tokens
+(`bg-background`, `text-foreground`, `bg-primary`, ...). `metro.config.js`
+wraps Expo's Metro config with `withUniwindConfig`; there is no
+`tailwind.config.js` and no `postcss.config.js`.
 
 ## Checks
 

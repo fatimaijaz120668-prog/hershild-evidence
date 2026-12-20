@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Checkbox, Text } from 'react-native-paper';
+import { StyleSheet, Text as RNText } from 'react-native';
 
-import { colors, rtl, spacing, touchTarget, typography } from '../theme/tokens';
+import { Checkbox, CheckboxIndicator, CheckboxLabel } from './ui/checkbox';
+import { rtl, spacing, touchTarget, typography } from '../theme/tokens';
 
 interface ConsentCheckRowProps {
   testID: string;
@@ -20,33 +20,39 @@ export function ConsentCheckRow({
   onToggle,
 }: ConsentCheckRowProps) {
   const isUrdu = language === 'ur';
+  const labelStyle = [
+    styles.label,
+    isUrdu && styles.urduLabel,
+    {
+      writingDirection: rtl.writingDirection(language),
+      textAlign: rtl.textAlign(language),
+    },
+  ];
 
   return (
-    <Pressable
+    <Checkbox
       testID={testID}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      value={testID}
+      isChecked={checked}
+      onChange={onToggle}
       accessibilityLabel={label}
-      onPress={onToggle}
+      className="flex-row items-center gap-2 py-1"
       style={styles.row}
     >
-      <View pointerEvents="none">
-        <Checkbox status={checked ? 'checked' : 'unchecked'} />
-      </View>
-      <Text
-        variant="bodyMedium"
-        style={[
-          styles.label,
-          isUrdu && styles.urduLabel,
-          {
-            writingDirection: rtl.writingDirection(language),
-            textAlign: rtl.textAlign(language),
-          },
-        ]}
+      <CheckboxIndicator
+        className="h-6 w-6 items-center justify-center rounded border border-input"
+        style={styles.indicator}
       >
+        {checked ? (
+          <RNText style={styles.checkMark} accessibilityElementsHidden>
+            ✓
+          </RNText>
+        ) : null}
+      </CheckboxIndicator>
+      <CheckboxLabel className="flex-1 text-foreground" style={labelStyle}>
         {label}
-      </Text>
-    </Pressable>
+      </CheckboxLabel>
+    </Checkbox>
   );
 }
 
@@ -58,9 +64,17 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.xs,
   },
+  indicator: {
+    height: 24,
+    width: 24,
+  },
+  checkMark: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
   label: {
     flex: 1,
-    color: colors.text,
   },
   urduLabel: {
     fontFamily: typography.urduFontFamily,

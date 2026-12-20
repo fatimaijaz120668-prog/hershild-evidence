@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/* ─── HerShield Evidence theme tokens (light / dark) ────────────────
+   Mirrors src/theme/tokens.ts. App is light-first (userInterfaceStyle:
+   light), dark tokens kept for completeness. Switched at runtime via
+   Uniwind.setTheme('light' | 'dark' | 'adaptive') through the
+   GluestackUIProvider. */
+@layer theme {
+  :where(.light, .light *) {
+    --primary: 31 78 121;
+    --primary-foreground: 255 255 255;
+    --card: 255 255 255;
+    --card-foreground: 27 31 36;
+    --secondary: 238 242 246;
+    --secondary-foreground: 27 31 36;
+    --background: 247 248 250;
+    --foreground: 27 31 36;
+    --popover: 255 255 255;
+    --popover-foreground: 27 31 36;
+    --muted: 238 242 246;
+    --muted-foreground: 91 100 112;
+    --destructive: 161 38 38;
+    --border: 214 220 228;
+    --input: 214 220 228;
+    --ring: 31 78 121;
+    --accent: 232 239 245;
+    --accent-foreground: 27 31 36;
+    --success: 30 107 69;
+    --warning: 138 90 0;
+    --warning-surface: 255 246 224;
+    --surface: 255 255 255;
+  }
+
+  :where(.dark, .dark *) {
+    --primary: 141 190 235;
+    --primary-foreground: 12 30 46;
+    --card: 23 27 32;
+    --card-foreground: 237 242 247;
+    --secondary: 38 45 54;
+    --secondary-foreground: 237 242 247;
+    --background: 12 15 19;
+    --foreground: 237 242 247;
+    --popover: 23 27 32;
+    --popover-foreground: 237 242 247;
+    --muted: 38 45 54;
+    --muted-foreground: 164 176 190;
+    --destructive: 239 107 107;
+    --border: 52 62 74;
+    --input: 52 62 74;
+    --ring: 141 190 235;
+    --accent: 38 45 54;
+    --accent-foreground: 237 242 247;
+    --success: 116 207 160;
+    --warning: 242 194 107;
+    --warning-surface: 64 50 20;
+    --surface: 23 27 32;
+  }
+}
+
+/* Tailwind v4 color mappings: bg-primary, text-foreground, border-border, etc. */
+@theme inline {
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-card: rgb(var(--card));
+  --color-card-foreground: rgb(var(--card-foreground));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+  --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-destructive: rgb(var(--destructive));
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+  --color-success: rgb(var(--success));
+  --color-warning: rgb(var(--warning));
+  --color-warning-surface: rgb(var(--warning-surface));
+  --color-surface: rgb(var(--surface));
+}

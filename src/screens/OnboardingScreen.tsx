@@ -1,10 +1,15 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Surface, Text } from 'react-native-paper';
+import { ScrollView } from 'react-native';
 
 import { ConsentCheckRow } from '../components/ConsentCheckRow';
 import { HelplineStrip } from '../components/HelplineStrip';
+import { Box } from '../components/ui/box';
+import { Button, ButtonText } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { HStack } from '../components/ui/hstack';
+import { Text } from '../components/ui/text';
+import { VStack } from '../components/ui/vstack';
 import { strings } from '../i18n/strings';
 import { canStartConsent, useConsentStore } from '../store/consentStore';
 import { colors, rtl, spacing, typography } from '../theme/tokens';
@@ -37,59 +42,69 @@ export function OnboardingScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      className="flex-1 bg-background"
+      style={styles.screen}
       contentContainerStyle={styles.content}
       accessibilityLabel="Onboarding and consent"
     >
-      <View style={styles.headerRow}>
+      <HStack className="items-center justify-between" space="sm">
         <Text
-          variant="labelMedium"
-          style={[styles.badge, isUrdu && styles.urdu, isUrdu && styles.rtlText]}
           testID="offline-badge"
+          size="xs"
+          bold
+          className="shrink text-primary"
+          style={isUrdu ? styles.urduBadge : undefined}
         >
           {t.offlineBadge}
         </Text>
         <Button
-          mode="text"
           testID="language-toggle"
+          variant="ghost"
+          size="sm"
           accessibilityLabel="Switch language"
           onPress={() => setLanguage(isUrdu ? 'en' : 'ur')}
-          labelStyle={isUrdu ? styles.urdu : undefined}
           style={styles.languageButton}
         >
-          {t.languageToggle}
+          <ButtonText style={!isUrdu ? styles.urduLabel : undefined}>
+            {t.languageToggle}
+          </ButtonText>
         </Button>
-      </View>
+      </HStack>
 
       <Text
-        variant="headlineMedium"
-        style={[styles.title, isUrdu && styles.urdu, isUrdu && styles.rtlText]}
         testID="onboarding-title"
+        size="3xl"
+        bold
+        className="text-foreground"
+        style={isUrdu ? styles.urduTitle : undefined}
       >
         {t.title}
       </Text>
       <Text
-        variant="bodyLarge"
-        style={[styles.tagline, isUrdu && styles.urdu, isUrdu && styles.rtlText]}
+        size="lg"
+        className="text-muted-foreground"
+        style={isUrdu ? styles.urduBody : undefined}
       >
         {t.tagline}
       </Text>
 
-      <Surface style={styles.card} elevation={1}>
+      <Card className="mt-2 gap-3 border-border bg-card p-4">
         <Text
-          variant="titleLarge"
-          style={[styles.cardHeading, isUrdu && styles.urdu, isUrdu && styles.rtlText]}
+          size="xl"
+          bold
+          className="text-foreground"
+          style={isUrdu ? styles.urduHeading : undefined}
         >
           {t.consentHeading}
         </Text>
         <Text
-          variant="bodyMedium"
-          style={[styles.body, isUrdu && styles.urdu, isUrdu && styles.rtlText]}
+          className="text-foreground"
+          style={isUrdu ? styles.urduBody : undefined}
         >
           {t.consentIntro}
         </Text>
 
-        <View style={styles.checks}>
+        <VStack className="mt-1" space="sm">
           <ConsentCheckRow
             testID="ack-not-legal-advice"
             checked={notLegalAdvice}
@@ -110,113 +125,93 @@ export function OnboardingScreen() {
               setError(null);
             }}
           />
-        </View>
+        </VStack>
 
         {error ? (
           <Text
-            variant="bodySmall"
             testID="consent-error"
-            style={styles.error}
+            size="sm"
+            className="text-destructive"
           >
             {error}
           </Text>
         ) : null}
 
         <Button
-          mode="contained"
           testID="start-offline-button"
+          isDisabled={!canStart}
           disabled={!canStart}
           accessibilityState={{ disabled: !canStart }}
           accessibilityLabel={t.startOffline}
           onPress={handleStart}
           style={styles.startButton}
-          labelStyle={isUrdu ? styles.urdu : undefined}
         >
-          {t.startOffline}
+          <ButtonText style={isUrdu ? styles.urduButtonText : undefined}>
+            {t.startOffline}
+          </ButtonText>
         </Button>
 
         {consent ? (
-          <Text variant="bodySmall" testID="consent-saved" style={styles.saved}>
+          <Text testID="consent-saved" size="sm" className="text-success">
             {`Consent ${consent.version} saved offline`}
           </Text>
         ) : null}
-      </Surface>
+      </Card>
 
-      <View style={styles.helpline}>
+      <Box className="mt-4">
         <HelplineStrip />
-      </View>
+      </Box>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   screen: {
-    flex: 1,
+    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.md,
     paddingBottom: spacing.xl,
     gap: spacing.sm,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  badge: {
-    color: colors.primary,
-    flexShrink: 1,
-  },
   languageButton: {
     minHeight: 48,
     minWidth: 48,
-    justifyContent: 'center',
-  },
-  title: {
-    color: colors.text,
-    fontWeight: '700',
-  },
-  tagline: {
-    color: colors.mutedText,
-  },
-  card: {
-    marginTop: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.sm,
-  },
-  cardHeading: {
-    color: colors.text,
-  },
-  body: {
-    color: colors.text,
-  },
-  checks: {
-    marginTop: spacing.xs,
-  },
-  error: {
-    color: colors.error,
   },
   startButton: {
-    marginTop: spacing.sm,
     minHeight: 48,
-    justifyContent: 'center',
+    marginTop: spacing.sm,
   },
-  saved: {
-    color: colors.success,
-  },
-  helpline: {
-    marginTop: spacing.md,
-  },
-  urdu: {
+  urduTitle: {
     fontFamily: typography.urduFontFamily,
-    lineHeight: 34,
-  },
-  rtlText: {
+    lineHeight: 44,
     writingDirection: rtl.writingDirection('ur'),
     textAlign: rtl.textAlign('ur'),
   },
-});
+  urduHeading: {
+    fontFamily: typography.urduFontFamily,
+    lineHeight: 36,
+    writingDirection: rtl.writingDirection('ur'),
+    textAlign: rtl.textAlign('ur'),
+  },
+  urduBody: {
+    fontFamily: typography.urduFontFamily,
+    lineHeight: 34,
+    writingDirection: rtl.writingDirection('ur'),
+    textAlign: rtl.textAlign('ur'),
+  },
+  urduBadge: {
+    fontFamily: typography.urduFontFamily,
+    lineHeight: 24,
+    writingDirection: rtl.writingDirection('ur'),
+    textAlign: rtl.textAlign('ur'),
+  },
+  urduLabel: {
+    fontFamily: typography.urduFontFamily,
+    lineHeight: 28,
+  },
+  urduButtonText: {
+    fontFamily: typography.urduFontFamily,
+    lineHeight: 32,
+  },
+};

@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "HerShield Evidence",
+    "slug": "hershild-evidence",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "hershildeevidence",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.hershildeevidence.app"
+    },
+    "plugins": ["expo-router"]
+  }
+}

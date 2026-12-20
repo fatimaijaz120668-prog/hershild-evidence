@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# native build output
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+
+# test and editor output
+coverage/
+*.log
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+export const MAX_INTAKE_FILES = 10;
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+
+export const intakeSourceTypes = [
+  'screenshot_photo',
+  'chat_export',
+  'document',
+] as const;
+export type IntakeSourceType = (typeof intakeSourceTypes)[number];
+
+export const intakeSourceMethods = ['camera', 'gallery', 'document_picker'] as const;
+export type IntakeSourceMethod = (typeof intakeSourceMethods)[number];
+
+export const artifactStatuses = ['ready', 'failed'] as const;
+export type ArtifactStatus = (typeof artifactStatuses)[number];
+
+export const artifactDraftSchema = z.object({
+  id: z.string().min(1),
+  sourceType: z.enum(intakeSourceTypes),
+  sourceMethod: z.enum(intakeSourceMethods),
+  fileName: z.string().min(1),
+  mimeType: z.string().min(1),
+  sizeBytes: z.number().int().positive(),
+  localUri: z.string().min(1),
+  importedAt: z.iso.datetime(),
+  status: z.enum(artifactStatuses),
+});
+
+export type ArtifactDraft = z.infer<typeof artifactDraftSchema>;

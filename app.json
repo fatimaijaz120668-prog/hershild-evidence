@@ -10,6 +10,26 @@
     "android": {
       "package": "com.hershildeevidence.app"
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HerShield Evidence uses your photo library only to copy screenshots and photos you choose into private app storage.",
+          "cameraPermission": "HerShield Evidence uses the camera only to capture evidence photos you choose.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "HerShield Evidence uses the camera only to capture evidence photos you choose.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      "expo-document-picker"
+    ]
   }
 }

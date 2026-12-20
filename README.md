@@ -28,6 +28,8 @@ Library and Maestro.
 - Android device with **Expo Go SDK 58** installed (current scaffold; UniWind
   needs no custom native build), or
 - Android Studio / Android SDK for a local Android build (or EAS Build)
+- Android permissions requested only when used: camera and photo library
+  (microphone/audio recording is blocked for now)
 
 ## Setup
 
@@ -38,6 +40,32 @@ npm start
 
 Open the app in an Android emulator or device from the Expo CLI, or build an
 installable APK with EAS Build or local Gradle.
+
+## Capture and intake (Step 02)
+
+`Add evidence` (`src/screens/AddEvidenceScreen.tsx`) lists all seven planned
+capture paths; Step 02 implements three of them:
+
+- **Screenshot or photo** — take a photo or choose an image from the gallery.
+- **Chat export** — choose one or more `.txt` / `.zip` chat exports.
+- **Document** — choose a PDF.
+
+Link/profile, audio, video and manual-note paths are shown as planned for later
+steps. Selected files are copied into the app-private folder
+`<documentDirectory>/evidence/intake/` through `expo-file-system`; original
+files are only read, never modified or deleted. A Zod draft schema records
+source type, MIME type, size, private URI, import time and status, and the
+Zustand intake store keeps the in-memory list for the current session.
+
+Guardrails run before copying: 10 files maximum and 10 MB per file, with
+separate messages for an empty/unreadable file, an unsupported type, a
+permission denial, a cancelled picker and a copy failure. Removing an item asks
+for confirmation before deleting its private copy. Home shows the saved count
+and links to Add evidence.
+
+Not in Step 02 yet: SHA-256 hashing, SQLCipher/Keystore vault storage, PDF/ZIP
+export, and Android share-sheet intake (native intent filters; tracked as the
+follow-up `feat/02b-share-sheet-intake`).
 
 ## Styling system
 
@@ -62,6 +90,12 @@ context engine. The app follows the four codebase-guidance documents
 
 ## Status
 
-Step 01 scaffold: project foundation, navigation skeleton, design system,
-Zustand/Zod baseline and the onboarding/consent screen. Evidence capture,
-hashing, vault, timeline and export are built in later steps.
+- **Step 01:** project foundation, Expo Router navigation skeleton, gluestack-ui
+  design system, Zustand/Zod baseline and onboarding/consent screen.
+- **Step 02:** capture/import intake for screenshots/photos, chat exports and
+  PDFs into app-private storage, with 10 × 10 MB guardrails, Home entry point
+  and Jest/RNTL tests.
+
+Hashing, encrypted vault storage, timeline/parsers, complaint form, PDF/ZIP
+bundle export, privacy tiers, safety/deletion controls and evaluation are built
+in later proposal steps.

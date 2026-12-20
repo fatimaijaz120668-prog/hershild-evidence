@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { HelplineStrip } from '../components/HelplineStrip';
 import { Box } from '../components/ui/box';
@@ -16,11 +16,13 @@ import {
   type IntakeSourceType,
 } from '../schemas/intake';
 import {
+  IntakePickerError,
   capturePhotoWithCamera,
   pickDocumentFiles,
   pickImageFromGallery,
 } from '../services/intakePickers';
 import {
+  IntakeError,
   deletePrivateCopy,
   copyPickedFileToPrivateStorage,
   type PickedIntakeFile,
@@ -41,6 +43,13 @@ export function AddEvidenceScreen() {
   const [busy, setBusy] = useState(false);
   const t = strings[language];
   const isUrdu = language === 'ur';
+
+  const errorMessageFor = (caught: unknown): string => {
+    if (caught instanceof IntakeError || caught instanceof IntakePickerError) {
+      return t.intakeErrors[caught.code];
+    }
+    return t.intakeErrors.generic;
+  };
 
   const sourceLabel = (sourceType: IntakeSourceType): string => {
     switch (sourceType) {
@@ -72,6 +81,7 @@ export function AddEvidenceScreen() {
         });
         const result = addItem(draft);
         if (!result.ok) {
+          deletePrivateCopy(draft.localUri);
           setError(
             result.code === 'too_many_files'
               ? t.intakeErrors.too_many_files
@@ -81,7 +91,7 @@ export function AddEvidenceScreen() {
         }
         added += 1;
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : t.intakeErrors.generic);
+        setError(errorMessageFor(caught));
         break;
       }
     }
@@ -112,17 +122,29 @@ export function AddEvidenceScreen() {
       }
       await ingestFiles(files, sourceType, sourceMethod);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t.intakeErrors.generic);
+      setError(errorMessageFor(caught));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleRemove = (item: ArtifactDraft) => {
+  const confirmRemove = (item: ArtifactDraft) => {
     const removed = removeItem(item.id);
     if (removed) {
       deletePrivateCopy(removed.localUri);
+      setNotice(null);
     }
+  };
+
+  const handleRemove = (item: ArtifactDraft) => {
+    Alert.alert(
+      t.removeTitle,
+      t.removeConfirmBody.replace('{name}', item.fileName),
+      [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.remove, style: 'destructive', onPress: () => confirmRemove(item) },
+      ],
+    );
   };
 
   return (

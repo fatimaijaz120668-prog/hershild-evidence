@@ -300,7 +300,7 @@ export function buildComplaintBundle(input: BuildBundleInput): BuiltBundle {
     ...(items.some((item) => item.encrypted)
       ? {
           keyHandling:
-            'T3 files use AES-256-GCM. The decryption key is not inside this bundle. The sender must share the key separately; it expires at keyExpiresAt and is kept only in the sender’s local export details.',
+            'T3 files use AES-256-GCM. The decryption key is not inside this bundle. It is shown once in the sender’s export result and must be shared separately; it expires at keyExpiresAt.',
         }
       : {}),
   };

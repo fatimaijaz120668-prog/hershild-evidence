@@ -266,6 +266,25 @@ describe('AddEvidenceScreen', () => {
     expect(useIntakeStore.getState().items).toHaveLength(0);
   });
 
+  it('shows the parser insight on an item when a summary exists', async () => {
+    useIntakeStore.getState().addItem({
+      ...makeDraft('art_insight', 'shot.png'),
+      parserSummary: {
+        format: 'image_metadata',
+        width: 1080,
+        height: 2400,
+        takenAt: null,
+        mimeType: 'image/png',
+      },
+    });
+
+    await renderScreen();
+
+    expect(screen.getByTestId('intake-insight-art_insight')).toHaveTextContent(
+      'Image: 1080 × 2400',
+    );
+  });
+
   it('shows a readable permission-denied message without crashing', async () => {
     mockPickGallery.mockRejectedValueOnce(
       new IntakePickerError('permission_denied', 'denied'),

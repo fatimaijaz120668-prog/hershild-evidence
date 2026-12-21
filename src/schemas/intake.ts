@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { parserSummarySchema } from './parsers';
+import { privacyTierSchema, redactionBoxesSchema } from './privacy';
 
 export const MAX_INTAKE_FILES = 10;
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -39,6 +40,11 @@ export const artifactDraftSchema = z.object({
   status: z.enum(artifactStatuses),
   sha256: sha256Schema,
   parserSummary: parserSummarySchema.nullable().optional(),
+  privacyTier: privacyTierSchema.optional(),
+  quality: z.enum(['low', 'medium', 'high']).nullable().optional(),
+  qualityReason: z.string().max(300).nullable().optional(),
+  description: z.string().max(500).optional(),
+  redactionBoxes: redactionBoxesSchema.optional(),
 });
 
 export type ArtifactDraft = z.infer<typeof artifactDraftSchema>;

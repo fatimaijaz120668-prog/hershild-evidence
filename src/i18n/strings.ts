@@ -62,6 +62,30 @@ export interface AppStrings {
   fingerprintPrefix: string;
   homeOpenTimeline: string;
   homeOpenCase: string;
+  homeOpenExport: string;
+  exportTitle: string;
+  exportIntro: string;
+  exportCaseLabel: string;
+  exportStatementLabel: string;
+  exportChecklistHeading: string;
+  exportPdfList: string;
+  exportEvidenceCountPrefix: string;
+  exportGenerate: string;
+  exportGenerating: string;
+  exportReadyTitle: string;
+  exportSizeLabel: string;
+  exportIncludedLabel: string;
+  exportExcludedHeading: string;
+  exportNoExcluded: string;
+  exportShare: string;
+  exportSharedNotice: string;
+  exportShareUnavailable: string;
+  exportShareFailed: string;
+  exportKeepLocalNote: string;
+  exportError: string;
+  exportSessionNote: string;
+  exportReasons: Record<string, string>;
+  exportReasonUnknown: string;
   caseTitle: string;
   caseIntro: string;
   caseNameLabel: string;
@@ -180,6 +204,39 @@ export const strings: Record<Language, AppStrings> = {
     fingerprintPrefix: 'SHA-256',
     homeOpenTimeline: 'Open timeline',
     homeOpenCase: 'Complaint form',
+    homeOpenExport: 'Export bundle',
+    exportTitle: 'Export bundle',
+    exportIntro:
+      'Create complaint-bundle.zip on this phone with four PDFs, manifest.json, hashes.txt, offline verify.html and only the evidence files your privacy tiers allow.',
+    exportCaseLabel: 'Case',
+    exportStatementLabel: 'Statement length',
+    exportChecklistHeading: 'Bundle contents',
+    exportPdfList: 'statement.pdf, timeline.pdf, evidence-index.pdf, legal-notes.pdf',
+    exportEvidenceCountPrefix: 'Saved evidence items',
+    exportGenerate: 'Generate bundle',
+    exportGenerating: 'Building bundle…',
+    exportReadyTitle: 'Bundle ready',
+    exportSizeLabel: 'Size',
+    exportIncludedLabel: 'Included files',
+    exportExcludedHeading: 'Not included',
+    exportNoExcluded: 'Nothing was left out.',
+    exportShare: 'Share bundle',
+    exportSharedNotice: 'Share sheet opened. The bundle stays saved on this phone.',
+    exportShareUnavailable: 'Sharing is not available in this build. The bundle is still saved on this phone.',
+    exportShareFailed: 'The share sheet could not open. The bundle is still saved on this phone.',
+    exportKeepLocalNote:
+      'Nothing is uploaded automatically. You decide if and where to share the bundle.',
+    exportError: 'The bundle could not be created. Try again.',
+    exportSessionNote: 'Vault unavailable: using this session’s evidence and timeline only.',
+    exportReasons: {
+      'over-10mb': 'Larger than 10 MB, so it cannot be included.',
+      'over-10-file-limit': 'Left out because the bundle is at the 10-file limit.',
+      'redaction-missing': 'No redacted preview was created for this item yet.',
+      'redacted-preview-required': 'A redacted preview is required before this item can be included.',
+      'encryption-required': 'A time-limited encrypted copy is required before this item can be included.',
+      'file-unavailable': 'The private copy could not be read.',
+    },
+    exportReasonUnknown: 'This item was not included.',
     caseTitle: 'Complaint statement',
     caseIntro:
       'Answer a few simple questions to prepare your complaint. Your answers stay on this phone and you can edit them at any time.',
@@ -323,6 +380,39 @@ export const strings: Record<Language, AppStrings> = {
     fingerprintPrefix: 'SHA-256',
     homeOpenTimeline: 'ٹائم لائن کھولیں',
     homeOpenCase: 'شکایت کا فارم',
+    homeOpenExport: 'بنڈل ایکسپورٹ کریں',
+    exportTitle: 'بنڈل ایکسپورٹ کریں',
+    exportIntro:
+      'اس فون پر complaint-bundle.zip بنائیں جس میں چار PDFs، manifest.json، hashes.txt، آف لائن verify.html اور صرف وہ شواہد ہوں جن کی آپ کے پرائیویسی لیول اجازت دیں۔',
+    exportCaseLabel: 'کیس',
+    exportStatementLabel: 'بیان کی لمبائی',
+    exportChecklistHeading: 'بنڈل کا مواد',
+    exportPdfList: 'statement.pdf، timeline.pdf، evidence-index.pdf، legal-notes.pdf',
+    exportEvidenceCountPrefix: 'محفوظ شواہد',
+    exportGenerate: 'بنڈل بنائیں',
+    exportGenerating: 'بنڈل بن رہا ہے…',
+    exportReadyTitle: 'بنڈل تیار ہے',
+    exportSizeLabel: 'سائز',
+    exportIncludedLabel: 'شامل فائلیں',
+    exportExcludedHeading: 'شامل نہیں',
+    exportNoExcluded: 'کوئی چیز نہیں چھوڑی گئی۔',
+    exportShare: 'بنڈل شیئر کریں',
+    exportSharedNotice: 'شیئر شیٹ کھل گئی۔ بنڈل اس فون پر محفوظ رہتا ہے۔',
+    exportShareUnavailable: 'اس بلڈ میں شیئرنگ دستیاب نہیں۔ بنڈل پھر بھی اس فون پر محفوظ ہے۔',
+    exportShareFailed: 'شیئر شیٹ نہیں کھل سکی۔ بنڈل پھر بھی اس فون پر محفوظ ہے۔',
+    exportKeepLocalNote:
+      'کچھ بھی خودبخود اپ لوڈ نہیں ہوتا۔ بنڈل شیئر کرنا یا نہ کرنا آپ کا فیصلہ ہے۔',
+    exportError: 'بنڈل نہیں بن سکا۔ دوبارہ کوشش کریں۔',
+    exportSessionNote: 'والٹ دستیاب نہیں: صرف اس سیشن کے شواہد اور ٹائم لائن استعمال ہو رہی ہے۔',
+    exportReasons: {
+      'over-10mb': '10 MB سے بڑی ہے، اس لیے شامل نہیں ہو سکتی۔',
+      'over-10-file-limit': 'بنڈل 10 فائلوں کی حد پر ہونے کی وجہ سے چھوڑ دی گئی۔',
+      'redaction-missing': 'اس آئٹم کا ریڈیکٹڈ پیش منظر ابھی نہیں بنا۔',
+      'redacted-preview-required': 'شامل کرنے سے پہلے ریڈیکٹڈ پیش منظر ضروری ہے۔',
+      'encryption-required': 'شامل کرنے سے پہلے محدود وقت کی خفیہ کاپی ضروری ہے۔',
+      'file-unavailable': 'نجی کاپی پڑھی نہیں جا سکی۔',
+    },
+    exportReasonUnknown: 'یہ آئٹم شامل نہیں کیا گیا۔',
     caseTitle: 'شکایت کا بیان',
     caseIntro:
       'اپنی شکایت تیار کرنے کے لیے چند آسان سوالات کے جواب دیں۔ آپ کے جوابات اسی فون پر رہتے ہیں اور آپ انہیں کسی بھی وقت بدل سکتے ہیں۔',

@@ -194,6 +194,9 @@ context engine. The app follows the four codebase-guidance documents
 - **Step 10:** official-limit size guard (10 files × 10 MB), deterministic
   priority suggestion, user keep/leave-out choice and honest manifest
   exclusions.
+- **Step 11:** privacy tiers T0–T4 per artifact, explicit T4 confirmation,
+  PNG redaction-box editor for T2 previews, T3 AES-256-GCM encrypted copies
+  with a 7-day key shown separately, and a description field for the evidence
+  index.
 
-Privacy-tier editing/redaction, safety/deletion controls and evaluation are
-built in later proposal steps.
+Safety/deletion controls and evaluation are built in later proposal steps.

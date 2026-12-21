@@ -96,7 +96,24 @@ allowed. Items show a short fingerprint (`SHA-256: xxxxxxxx…`), and
 `recheckPrivateCopySha256` re-verifies a saved copy on demand. No network is
 used.
 
-Not in Step 02/02b/03 yet: SQLCipher/Keystore vault storage and PDF/ZIP export.
+### Encrypted vault and Keystore key (Step 04)
+
+`expo-sqlite` is configured with `enableFTS: true` and `useSQLCipher: true`
+(plus `expo-secure-store` and `expo-crypto`). A 256-bit random key is generated
+with `expo-crypto` and stored in Android Keystore-backed secure storage via
+`expo-secure-store`; the SQLCipher database is keyed immediately on open and the
+app checks `PRAGMA cipher_version` before it writes anything. If SQLCipher is
+not available (for example in Expo Go), the vault fails safely to session
+memory and never writes a plaintext database.
+
+Tables: `consent`, `cases`, `artifacts`, `timeline_events`, `tags`,
+`artifact_tags`, `audit_log` and `artifact_fts` (FTS5). Consent and saved
+artifacts hydrate into the Zustand stores on app start; adding/removing an
+artifact updates the vault; clear-all wipes vault rows and resets stores.
+SQLCipher requires a development build/APK (`npx expo prebuild`, `npm run
+android` or EAS Build).
+
+Not in Step 02/02b/03/04 yet: PDF/ZIP export.
 
 ## Styling system
 

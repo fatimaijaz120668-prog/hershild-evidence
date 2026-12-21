@@ -25,6 +25,7 @@ interface ArtifactRow {
   sha256: string;
   status: string;
   deleted_at: string | null;
+  parser_summary?: string | null;
 }
 
 interface AuditRow {
@@ -77,6 +78,7 @@ function makeVaultDb() {
           sha256: String(params[9]),
           status: String(params[10]),
           deleted_at: null,
+          parser_summary: (params[12] as string | null | undefined) ?? null,
         };
         artifacts.set(row.id, row);
         return { changes: 1 };
@@ -200,6 +202,23 @@ describe('encrypted vault store', () => {
     expect(fake.artifacts.get(first.id)?.deleted_at).not.toBeNull();
     expect((await store.listAudit()).at(-1)?.action).toBe('deleted');
     expect((await store.listAudit()).at(-1)?.detail).toBeNull();
+  });
+
+  it('round-trips a validated parser summary on artifacts', async () => {
+    const fake = makeVaultDb();
+    const store = new SqliteVaultStore(fake.db);
+    const summary = {
+      format: 'pdf_text' as const,
+      pageCount: 2,
+      hasTextLayer: true,
+      extractedText: 'Hello',
+    };
+    const withSummary = draft(4, { parserSummary: summary });
+
+    await store.saveArtifact(withSummary);
+
+    expect(await store.listArtifacts()).toEqual([withSummary]);
+    expect(await store.findArtifactBySha256(withSummary.sha256)).toEqual(withSummary);
   });
 
   it('clears every table for delete-all', async () => {

@@ -18,6 +18,8 @@ import {
   verifyFileSha256,
   type Sha256ChunkReader,
 } from './sha256';
+import type { ParserSummary } from '../schemas/parsers';
+import { parseArtifactPrivateCopy } from './parsers/artifactParser';
 
 export type IntakeServiceErrorCode =
   | IntakeRejectionCode
@@ -121,6 +123,12 @@ export interface CopyPickedFileInput {
   id?: string;
   fileSystem?: IntakeFileSystem;
   hashReader?: Sha256ChunkReader;
+  parser?: (input: {
+    uri: string;
+    sourceType: IntakeSourceType;
+    fileName: string;
+    mimeType: string;
+  }) => Promise<ParserSummary | null>;
 }
 
 /**
@@ -199,6 +207,19 @@ export async function copyPickedFileToPrivateStorage(
     );
   }
 
+  let parserSummary: ParserSummary | null = null;
+  try {
+    const parser = input.parser ?? parseArtifactPrivateCopy;
+    parserSummary = await parser({
+      uri: destinationUri,
+      sourceType: input.sourceType,
+      fileName: originalFileName,
+      mimeType: precheck.mimeType,
+    });
+  } catch {
+    parserSummary = null;
+  }
+
   const draft = artifactDraftSchema.safeParse({
     id,
     sourceType: input.sourceType,
@@ -210,6 +231,7 @@ export async function copyPickedFileToPrivateStorage(
     importedAt,
     status: 'ready',
     sha256,
+    ...(parserSummary ? { parserSummary } : {}),
   });
   if (!draft.success) {
     fileSystem.remove(destinationUri);

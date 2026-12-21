@@ -220,6 +220,43 @@ describe('intake copy service', () => {
     expect(files.has('file:///private/evidence/intake/20261220100000-art_hashfail.png')).toBe(false);
   });
 
+  it('stores a deterministic parser summary and ignores parser failures', async () => {
+    const { fileSystem } = makeFakeFileSystem();
+    const summary = {
+      format: 'image_metadata' as const,
+      width: 1080,
+      height: 2400,
+      takenAt: null,
+      mimeType: 'image/png',
+    };
+    const withSummary = await copyPickedFileToPrivateStorage({
+      file: { uri: 'content://source/1', fileName: 'shot.png', mimeType: 'image/png', sizeBytes: 2048 },
+      sourceType: 'screenshot_photo',
+      sourceMethod: 'gallery',
+      existingCount: 0,
+      now: '2026-12-20T10:00:00.000Z',
+      id: 'art_parsed',
+      fileSystem,
+      parser: async () => summary,
+    });
+    expect(withSummary.parserSummary).toEqual(summary);
+
+    const withoutSummary = await copyPickedFileToPrivateStorage({
+      file: { uri: 'content://source/1', fileName: 'shot.png', mimeType: 'image/png', sizeBytes: 2048 },
+      sourceType: 'screenshot_photo',
+      sourceMethod: 'gallery',
+      existingCount: 0,
+      now: '2026-12-20T10:00:00.000Z',
+      id: 'art_parsefail',
+      fileSystem,
+      parser: async () => {
+        throw new Error('parser crashed');
+      },
+    });
+    expect(withoutSummary.status).toBe('ready');
+    expect(withoutSummary.parserSummary).toBeUndefined();
+  });
+
   it('re-verifies a saved private copy on demand', async () => {
     const { fileSystem, files } = makeFakeFileSystem();
     const draft = await copyPickedFileToPrivateStorage({

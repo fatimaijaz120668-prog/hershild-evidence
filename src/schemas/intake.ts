@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { parserSummarySchema } from './parsers';
+
 export const MAX_INTAKE_FILES = 10;
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -36,6 +38,7 @@ export const artifactDraftSchema = z.object({
   importedAt: z.iso.datetime(),
   status: z.enum(artifactStatuses),
   sha256: sha256Schema,
+  parserSummary: parserSummarySchema.nullable().optional(),
 });
 
 export type ArtifactDraft = z.infer<typeof artifactDraftSchema>;

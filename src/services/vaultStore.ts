@@ -1,5 +1,6 @@
 import { consentRecordSchema, type ConsentRecord } from '../schemas/consent';
 import { artifactDraftSchema, type ArtifactDraft } from '../schemas/intake';
+import { parserSummarySchema, type ParserSummary } from '../schemas/parsers';
 import type { VaultDatabase } from './vaultDatabase';
 import { VaultError } from './vaultDatabase';
 import { DEFAULT_CASE_ID } from './vaultSchema';
@@ -60,6 +61,7 @@ interface ArtifactRow {
   imported_at: string;
   sha256: string;
   status: string;
+  parser_summary?: string | null;
 }
 
 interface AuditRow {
@@ -79,7 +81,21 @@ function createAuditId(now: number): string {
     .slice(2, 6)}`;
 }
 
+function parseStoredSummary(raw: string | null | undefined): ParserSummary | null {
+  if (!raw) {
+    return null;
+  }
+  try {
+    const decoded: unknown = JSON.parse(raw);
+    const parsed = parserSummarySchema.safeParse(decoded);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 function rowToDraft(row: ArtifactRow): ArtifactDraft | null {
+  const parserSummary = parseStoredSummary(row.parser_summary);
   const parsed = artifactDraftSchema.safeParse({
     id: row.id,
     sourceType: row.source_type,
@@ -91,6 +107,7 @@ function rowToDraft(row: ArtifactRow): ArtifactDraft | null {
     importedAt: row.imported_at,
     status: row.status === 'failed' ? 'failed' : 'ready',
     sha256: row.sha256,
+    ...(parserSummary ? { parserSummary } : {}),
   });
   return parsed.success ? parsed.data : null;
 }
@@ -153,7 +170,7 @@ export class SqliteVaultStore implements VaultStore {
   async listArtifacts(): Promise<ArtifactDraft[]> {
     const rows = await this.db.getAllAsync<ArtifactRow>(
       `SELECT id, source_type, source_method, file_name, mime_type,
-              size_bytes, local_uri, imported_at, sha256, status
+              size_bytes, local_uri, imported_at, sha256, status, parser_summary
        FROM artifacts
        WHERE deleted_at IS NULL
        ORDER BY imported_at ASC, id ASC`,
@@ -179,8 +196,8 @@ export class SqliteVaultStore implements VaultStore {
       `INSERT OR REPLACE INTO artifacts (
          id, case_id, source_type, source_method, file_name, mime_type,
          size_bytes, local_uri, imported_at, sha256, status, privacy_tier,
-         created_at, deleted_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'T1', ?, NULL)`,
+         created_at, deleted_at, parser_summary
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'T1', ?, NULL, ?)`,
       [
         value.id,
         DEFAULT_CASE_ID,
@@ -194,6 +211,7 @@ export class SqliteVaultStore implements VaultStore {
         value.sha256,
         value.status,
         value.importedAt,
+        value.parserSummary ? JSON.stringify(value.parserSummary) : null,
       ],
     );
     await this.db.runAsync('DELETE FROM artifact_fts WHERE artifact_id = ?', [value.id]);
@@ -229,7 +247,7 @@ export class SqliteVaultStore implements VaultStore {
   async findArtifactBySha256(sha256: string): Promise<ArtifactDraft | null> {
     const row = await this.db.getFirstAsync<ArtifactRow>(
       `SELECT id, source_type, source_method, file_name, mime_type,
-              size_bytes, local_uri, imported_at, sha256, status
+              size_bytes, local_uri, imported_at, sha256, status, parser_summary
        FROM artifacts
        WHERE sha256 = ? AND deleted_at IS NULL
        LIMIT 1`,

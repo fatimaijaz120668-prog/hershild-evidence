@@ -14,6 +14,7 @@ function makeDraft(index: number): ArtifactDraft {
     localUri: `file:///private/evidence/intake/shot-${index}.png`,
     importedAt: '2026-12-20T10:00:00.000Z',
     status: 'ready',
+    sha256: String(index).padStart(64, 'b'),
   };
 }
 
@@ -47,6 +48,28 @@ describe('intake store', () => {
     });
     expect(invalid).toEqual({ ok: false, code: 'invalid_draft' });
     expect(useIntakeStore.getState().items).toHaveLength(1);
+  });
+
+  it('blocks a duplicate digest but allows different bytes with the same filename', () => {
+    expect(useIntakeStore.getState().addItem(makeDraft(1)).ok).toBe(true);
+    const duplicateDigest = useIntakeStore.getState().addItem({
+      ...makeDraft(2),
+      fileName: 'other-name.png',
+      sha256: String(1).padStart(64, 'b'),
+    });
+    expect(duplicateDigest).toEqual({
+      ok: false,
+      code: 'duplicate_digest',
+      existingId: 'art_1',
+    });
+    expect(useIntakeStore.getState().findBySha256(String(1).padStart(64, 'b'))?.id).toBe('art_1');
+
+    const sameNameDifferentBytes = useIntakeStore.getState().addItem({
+      ...makeDraft(3),
+      fileName: 'shot-1.png',
+    });
+    expect(sameNameDifferentBytes.ok).toBe(true);
+    expect(useIntakeStore.getState().items).toHaveLength(2);
   });
 
   it('enforces the 10-file limit in the store', () => {

@@ -8,6 +8,7 @@ export type IntakeMessageCode =
   | 'too_many_files'
   | 'unsupported_type'
   | 'copy_failed'
+  | 'hash_failed'
   | 'generic';
 
 export interface AppStrings {
@@ -56,6 +57,8 @@ export interface AppStrings {
   shareSheetTitle: string;
   shareSheetTextUnsupported: string;
   shareSheetUnsupportedFiles: string;
+  duplicateNotice: string;
+  fingerprintPrefix: string;
   intakeErrors: Record<IntakeMessageCode, string>;
 }
 
@@ -112,6 +115,8 @@ export const strings: Record<Language, AppStrings> = {
       'Shared text or links cannot be saved yet. Use this screen to add screenshots, chat exports or PDFs.',
     shareSheetUnsupportedFiles:
       'Some shared files were skipped because their type is not supported here.',
+    duplicateNotice: 'This file is already saved, so a duplicate was not added.',
+    fingerprintPrefix: 'SHA-256',
     intakeErrors: {
       permission_denied:
         'Permission was denied. Allow access in Android settings or choose another option.',
@@ -124,6 +129,8 @@ export const strings: Record<Language, AppStrings> = {
         'That file type is not supported here. Choose an image, a .txt/.zip chat export or a PDF.',
       copy_failed:
         'The file could not be copied into private storage. Check free space and try again.',
+      hash_failed:
+        'The private copy could not be hashed. Try again.',
       generic: 'Something went wrong. Try again.',
     },
   },
@@ -179,6 +186,8 @@ export const strings: Record<Language, AppStrings> = {
       'شیئر کردہ متن یا لنک ابھی محفوظ نہیں ہو سکتے۔ یہاں سے اسکرین شاٹ، چیٹ ایکسپورٹ یا PDF شامل کریں۔',
     shareSheetUnsupportedFiles:
       'کچھ شیئر کردہ فائلیں چھوڑ دی گئیں کیونکہ یہ قسم یہاں سپورٹ نہیں کرتی۔',
+    duplicateNotice: 'یہ فائل پہلے ہی محفوظ ہے، اس لیے دہری کاپی شامل نہیں کی گئی۔',
+    fingerprintPrefix: 'SHA-256',
     intakeErrors: {
       permission_denied:
         'اجازت سے انکار کیا گیا۔ اینڈرائیڈ سیٹنگز میں اجازت دیں یا دوسرا آپشن منتخب کریں۔',
@@ -190,6 +199,8 @@ export const strings: Record<Language, AppStrings> = {
         'اس جگہ یہ فائل قسم سپورٹ نہیں کرتی۔ تصویر، .txt/.zip چیٹ ایکسپورٹ یا PDF منتخب کریں۔',
       copy_failed:
         'فائل نجی اسٹوریج میں کاپی نہیں ہو سکی۔ جگہ چیک کریں اور دوبارہ کوشش کریں۔',
+      hash_failed:
+        'نجی کاپی کا ہیش نہیں بن سکا۔ دوبارہ کوشش کریں۔',
       generic: 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
     },
   },

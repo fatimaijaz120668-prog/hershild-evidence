@@ -84,8 +84,19 @@ The native module is not included in Expo Go, so build a development client or
 APK to test external shares (`npx expo prebuild --platform android`, then
 `npm run android` or EAS Build). In Expo Go the rest of the app still runs.
 
-Not in Step 02/02b yet: SHA-256 hashing, SQLCipher/Keystore vault storage and
-PDF/ZIP export.
+### SHA-256 hashing and duplicate detection (Step 03)
+
+Every private copy gets a lowercase 64-hex SHA-256 digest computed locally in
+64 KB chunks with a pure-JS incremental hasher (`src/services/sha256.ts`); the
+original file is never read after the private copy is verified. If hashing
+fails, the partial copy is deleted and no item is recorded. A digest already
+saved in the current session is blocked as a duplicate with an honest notice
+and the new copy is deleted; different bytes with the same filename are
+allowed. Items show a short fingerprint (`SHA-256: xxxxxxxx…`), and
+`recheckPrivateCopySha256` re-verifies a saved copy on demand. No network is
+used.
+
+Not in Step 02/02b/03 yet: SQLCipher/Keystore vault storage and PDF/ZIP export.
 
 ## Styling system
 

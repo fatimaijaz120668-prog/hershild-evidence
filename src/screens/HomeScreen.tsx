@@ -12,6 +12,7 @@ import { VStack } from '../components/ui/vstack';
 import { strings } from '../i18n/strings';
 import { MAX_INTAKE_FILES, type IntakeSourceType } from '../schemas/intake';
 import { formatBytes } from '../services/intakeGuards';
+import { shortFingerprint } from '../services/sha256';
 import { useConsentStore } from '../store/consentStore';
 import { useIntakeStore } from '../store/intakeStore';
 import { colors, spacing } from '../theme/tokens';
@@ -86,6 +87,13 @@ export function HomeScreen() {
                 </Text>
                 <Text size="xs" className="text-muted-foreground">
                   {`${sourceLabel(item.sourceType)} • ${formatBytes(item.sizeBytes)}`}
+                </Text>
+                <Text
+                  testID={`home-fingerprint-${item.id}`}
+                  size="xs"
+                  className="text-muted-foreground"
+                >
+                  {`${t.fingerprintPrefix}: ${shortFingerprint(item.sha256)}…`}
                 </Text>
               </Box>
             ))}

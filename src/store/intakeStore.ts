@@ -8,12 +8,17 @@ import {
 
 export type AddIntakeItemResult =
   | { ok: true; item: ArtifactDraft }
-  | { ok: false; code: 'invalid_draft' | 'duplicate_id' | 'too_many_files' };
+  | {
+      ok: false;
+      code: 'invalid_draft' | 'duplicate_id' | 'duplicate_digest' | 'too_many_files';
+      existingId?: string;
+    };
 
 export interface IntakeState {
   items: ArtifactDraft[];
   addItem: (draft: ArtifactDraft) => AddIntakeItemResult;
   removeItem: (id: string) => ArtifactDraft | null;
+  findBySha256: (sha256: string) => ArtifactDraft | null;
   clear: () => void;
 }
 
@@ -32,6 +37,12 @@ export const useIntakeStore = create<IntakeState>((set, get) => ({
     if (currentItems.some((item) => item.id === parsed.data.id)) {
       return { ok: false, code: 'duplicate_id' };
     }
+    const duplicate = currentItems.find(
+      (item) => item.sha256 === parsed.data.sha256,
+    );
+    if (duplicate) {
+      return { ok: false, code: 'duplicate_digest', existingId: duplicate.id };
+    }
     if (currentItems.length >= MAX_INTAKE_FILES) {
       return { ok: false, code: 'too_many_files' };
     }
@@ -46,5 +57,7 @@ export const useIntakeStore = create<IntakeState>((set, get) => ({
     set({ items: get().items.filter((item) => item.id !== id) });
     return removed;
   },
+  findBySha256: (sha256) =>
+    get().items.find((item) => item.sha256 === sha256) ?? null,
   clear: () => set(initialState),
 }));

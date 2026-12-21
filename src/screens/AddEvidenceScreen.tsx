@@ -30,6 +30,7 @@ import {
   type PickedIntakeFile,
 } from '../services/intakeService';
 import { formatBytes } from '../services/intakeGuards';
+import { shortFingerprint } from '../services/sha256';
 import {
   shareIntentToIntakeSelection,
   sharedIntakeKey,
@@ -90,6 +91,10 @@ export function AddEvidenceScreen() {
         const result = addItem(draft);
         if (!result.ok) {
           deletePrivateCopy(draft.localUri);
+          if (result.code === 'duplicate_digest') {
+            setNotice(t.duplicateNotice);
+            continue;
+          }
           setError(
             result.code === 'too_many_files'
               ? t.intakeErrors.too_many_files
@@ -393,6 +398,13 @@ export function AddEvidenceScreen() {
                   </Text>
                   <Text size="xs" className="text-muted-foreground">
                     {`${sourceLabel(item.sourceType)} • ${formatBytes(item.sizeBytes)}`}
+                  </Text>
+                  <Text
+                    testID={`intake-fingerprint-${item.id}`}
+                    size="xs"
+                    className="text-muted-foreground"
+                  >
+                    {`${t.fingerprintPrefix}: ${shortFingerprint(item.sha256)}…`}
                   </Text>
                 </VStack>
                 <Button

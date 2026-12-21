@@ -62,6 +62,12 @@ export async function applyVaultSchema(database: VaultDatabase): Promise<void> {
   for (const statement of VAULT_SCHEMA_STATEMENTS) {
     await database.execAsync(statement);
   }
+  const artifactColumns = await database.getAllAsync<{ name: string }>(
+    'PRAGMA table_info(artifacts)',
+  );
+  if (!artifactColumns.some((column) => column.name === 'parser_summary')) {
+    await database.runAsync('ALTER TABLE artifacts ADD COLUMN parser_summary TEXT');
+  }
   await database.runAsync(
     `INSERT OR IGNORE INTO cases (id, name, statement, created_at, updated_at)
      VALUES (?, ?, '', ?, ?)`,

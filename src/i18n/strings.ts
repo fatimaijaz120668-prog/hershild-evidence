@@ -92,6 +92,12 @@ export interface AppStrings {
   timelineEventDeleted: string;
   timelineLoadError: string;
   timelineSessionNote: string;
+  insightWhatsApp: string;
+  insightWhatsAppRange: string;
+  insightPdfText: string;
+  insightPdfNoText: string;
+  insightImage: string;
+  insightImageDated: string;
   intakeErrors: Record<IntakeMessageCode, string>;
 }
 
@@ -183,6 +189,12 @@ export const strings: Record<Language, AppStrings> = {
     timelineEventDeleted: 'Manual event deleted.',
     timelineLoadError: 'The timeline could not be loaded. Try again.',
     timelineSessionNote: 'Vault unavailable: timeline changes last only for this session.',
+    insightWhatsApp: 'WhatsApp: {count} messages, {senders} senders',
+    insightWhatsAppRange: 'WhatsApp: {count} messages, {senders} senders ({first} to {last})',
+    insightPdfText: 'PDF: {pages} page(s), text layer found',
+    insightPdfNoText: 'PDF: {pages} page(s), no text layer',
+    insightImage: 'Image: {width} × {height}',
+    insightImageDated: 'Image: {width} × {height}, taken {date}',
     intakeErrors: {
       permission_denied:
         'Permission was denied. Allow access in Android settings or choose another option.',
@@ -287,6 +299,12 @@ export const strings: Record<Language, AppStrings> = {
     timelineEventDeleted: 'دستی واقعہ حذف ہو گیا۔',
     timelineLoadError: 'ٹائم لائن لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔',
     timelineSessionNote: 'والٹ دستیاب نہیں: ٹائم لائن تبدیلیاں صرف اس سیشن تک رہیں گی۔',
+    insightWhatsApp: 'واٹس ایپ: {count} پیغامات، {senders} بھیجنے والے',
+    insightWhatsAppRange: 'واٹس ایپ: {count} پیغامات، {senders} بھیجنے والے ({first} سے {last})',
+    insightPdfText: 'PDF: {pages} صفحے، متن کی پرت موجود ہے',
+    insightPdfNoText: 'PDF: {pages} صفحے، متن کی پرت نہیں',
+    insightImage: 'تصویر: {width} × {height}',
+    insightImageDated: 'تصویر: {width} × {height}، تاریخ {date}',
     intakeErrors: {
       permission_denied:
         'اجازت سے انکار کیا گیا۔ اینڈرائیڈ سیٹنگز میں اجازت دیں یا دوسرا آپشن منتخب کریں۔',

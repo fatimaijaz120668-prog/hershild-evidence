@@ -30,6 +30,7 @@ import {
   type PickedIntakeFile,
 } from '../services/intakeService';
 import { formatBytes } from '../services/intakeGuards';
+import { formatParserInsight } from '../services/parserInsight';
 import { shortFingerprint } from '../services/sha256';
 import {
   deleteArtifactFromVault,
@@ -412,6 +413,15 @@ export function AddEvidenceScreen() {
                   >
                     {`${t.fingerprintPrefix}: ${shortFingerprint(item.sha256)}…`}
                   </Text>
+                  {formatParserInsight(item.parserSummary, t) ? (
+                    <Text
+                      testID={`intake-insight-${item.id}`}
+                      size="xs"
+                      className="text-primary"
+                    >
+                      {formatParserInsight(item.parserSummary, t)}
+                    </Text>
+                  ) : null}
                 </VStack>
                 <Button
                   testID={`intake-remove-${item.id}`}

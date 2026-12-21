@@ -12,6 +12,7 @@ import { VStack } from '../components/ui/vstack';
 import { strings } from '../i18n/strings';
 import { MAX_INTAKE_FILES, type IntakeSourceType } from '../schemas/intake';
 import { formatBytes } from '../services/intakeGuards';
+import { formatParserInsight } from '../services/parserInsight';
 import { shortFingerprint } from '../services/sha256';
 import { useConsentStore } from '../store/consentStore';
 import { useIntakeStore } from '../store/intakeStore';
@@ -95,6 +96,15 @@ export function HomeScreen() {
                 >
                   {`${t.fingerprintPrefix}: ${shortFingerprint(item.sha256)}…`}
                 </Text>
+                {formatParserInsight(item.parserSummary, t) ? (
+                  <Text
+                    testID={`home-insight-${item.id}`}
+                    size="xs"
+                    className="text-primary"
+                  >
+                    {formatParserInsight(item.parserSummary, t)}
+                  </Text>
+                ) : null}
               </Box>
             ))}
           </VStack>

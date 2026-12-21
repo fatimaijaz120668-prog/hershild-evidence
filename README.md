@@ -127,7 +127,27 @@ SQLite FTS5 `artifact_fts` table; manual events match locally; nothing leaves
 the phone. If SQLCipher is unavailable (Expo Go), the timeline uses a
 session-only in-memory store and says so on screen.
 
-Not in Step 02/02b/03/04/05 yet: deterministic parsers and PDF/ZIP export.
+### Deterministic parsers (Step 06)
+
+Parsers run locally on private copies with no AI, OCR, transcription or network
+(`src/services/parsers/`); unrecognized or corrupt files stay usable and never
+get guessed facts.
+
+- **WhatsApp `.txt` / `.zip`** — parses bracketed and dash date lines (day-first
+  or month-first, 12/24-hour times), counts messages, lists senders and the
+  first/last message time; zips are opened with pure-JS `fflate` and the first
+  parseable `.txt` is used.
+- **PDF** — reads page count, detects a text layer, extracts text from
+  `Tj`/`TJ` content streams (including zlib/`FlateDecode` streams), and reports
+  scanned or encrypted PDFs with no text layer.
+- **Images** — reads PNG/JPEG/GIF/WebP/BMP dimensions and JPEG EXIF
+  `DateTimeOriginal`/`DateTime` (UTC) from headers; missing metadata is null.
+
+Summaries are Zod-validated (`ParserSummary`), stored on the artifact as
+`parserSummary` (and `parser_summary` JSON in the encrypted vault), and shown as
+readable insights on Home and Add evidence in English and Urdu.
+
+Not in Step 02/02b/03/04/05/06 yet: PDF/ZIP export.
 
 ## Styling system
 

@@ -11,6 +11,7 @@ import { HStack } from '../components/ui/hstack';
 import { Text } from '../components/ui/text';
 import { VStack } from '../components/ui/vstack';
 import { strings } from '../i18n/strings';
+import { persistConsentToVault } from '../services/vaultService';
 import { canStartConsent, useConsentStore } from '../store/consentStore';
 import { colors, rtl, spacing, typography } from '../theme/tokens';
 
@@ -37,6 +38,7 @@ export function OnboardingScreen() {
       return;
     }
     setError(null);
+    void persistConsentToVault(record);
     router.replace('/home');
   };
 

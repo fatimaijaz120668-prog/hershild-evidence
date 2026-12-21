@@ -19,6 +19,7 @@ export interface IntakeState {
   addItem: (draft: ArtifactDraft) => AddIntakeItemResult;
   removeItem: (id: string) => ArtifactDraft | null;
   findBySha256: (sha256: string) => ArtifactDraft | null;
+  hydrate: (items: ArtifactDraft[]) => void;
   clear: () => void;
 }
 
@@ -59,5 +60,23 @@ export const useIntakeStore = create<IntakeState>((set, get) => ({
   },
   findBySha256: (sha256) =>
     get().items.find((item) => item.sha256 === sha256) ?? null,
+  hydrate: (items) => {
+    const valid: ArtifactDraft[] = [];
+    const seenIds = new Set<string>();
+    const seenDigests = new Set<string>();
+    for (const item of items) {
+      const parsed = artifactDraftSchema.safeParse(item);
+      if (!parsed.success || valid.length >= MAX_INTAKE_FILES) {
+        continue;
+      }
+      if (seenIds.has(parsed.data.id) || seenDigests.has(parsed.data.sha256)) {
+        continue;
+      }
+      seenIds.add(parsed.data.id);
+      seenDigests.add(parsed.data.sha256);
+      valid.push(parsed.data);
+    }
+    set({ items: valid });
+  },
   clear: () => set(initialState),
 }));

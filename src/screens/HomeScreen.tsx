@@ -135,6 +135,15 @@ export function HomeScreen() {
         >
           <ButtonText>{t.homeOpenCase}</ButtonText>
         </Button>
+        <Button
+          testID="home-open-export"
+          variant="outline"
+          accessibilityLabel={t.homeOpenExport}
+          onPress={() => router.push('/export')}
+          style={styles.cta}
+        >
+          <ButtonText>{t.homeOpenExport}</ButtonText>
+        </Button>
       </Card>
 
       <Box className="mt-4">

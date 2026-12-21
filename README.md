@@ -188,6 +188,9 @@ context engine. The app follows the four codebase-guidance documents
 - **Step 08:** four local PDFs (statement, timeline, evidence index, legal
   notes) built from HTML templates with EN/UR support, embedded Noto Nastaliq
   Urdu font and a pure-JS fallback.
+- **Step 09:** `complaint-bundle.zip` with manifest, hashes, offline verifier,
+  tier-aware evidence, `/export` screen and Android share sheet via
+  `expo-sharing`.
 
-ZIP bundle export, size guard, privacy tiers, safety/deletion controls and
+Size guard, privacy-tier editing/redaction, safety/deletion controls and
 evaluation are built in later proposal steps.

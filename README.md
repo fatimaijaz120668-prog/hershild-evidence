@@ -113,7 +113,21 @@ artifact updates the vault; clear-all wipes vault rows and resets stores.
 SQLCipher requires a development build/APK (`npx expo prebuild`, `npm run
 android` or EAS Build).
 
-Not in Step 02/02b/03/04 yet: PDF/ZIP export.
+### Timeline, manual events, tags and search (Step 05)
+
+`Timeline` (`/timeline`) replaces the placeholder and shows saved artifacts plus
+manual events. Artifacts with no event date go to the **Undated / needs date**
+group; manual events with a date go to **Dated**. Order is deterministic: dated
+by event time (newest first) then created time, undated by import time then id.
+
+Users can add, edit and delete manual events (title, optional description,
+optional `YYYY-MM-DD` date) with validation and delete confirmation, tag
+artifacts, filter by tag, and run a local text search. Artifact search uses the
+SQLite FTS5 `artifact_fts` table; manual events match locally; nothing leaves
+the phone. If SQLCipher is unavailable (Expo Go), the timeline uses a
+session-only in-memory store and says so on screen.
+
+Not in Step 02/02b/03/04/05 yet: deterministic parsers and PDF/ZIP export.
 
 ## Styling system
 

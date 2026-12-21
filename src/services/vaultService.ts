@@ -2,11 +2,12 @@ import type { ConsentRecord } from '../schemas/consent';
 import type { ArtifactDraft } from '../schemas/intake';
 import { useConsentStore } from '../store/consentStore';
 import { useIntakeStore } from '../store/intakeStore';
-import { openEncryptedVault } from './vaultDatabase';
+import { openEncryptedVault, type VaultDatabase } from './vaultDatabase';
 import { getOrCreateVaultKey, type SecureKeyStore } from './vaultKey';
 import { SqliteVaultStore, type VaultStore } from './vaultStore';
 
 let cachedStore: VaultStore | null = null;
+let cachedDatabase: VaultDatabase | null = null;
 let opening: Promise<VaultStore | null> | null = null;
 
 export interface VaultOpenDeps {
@@ -31,6 +32,7 @@ export async function getVaultStore(deps: VaultOpenDeps = {}): Promise<VaultStor
     try {
       const key = await getOrCreateVaultKey(deps.keyStore);
       const connection = await (deps.openVault ?? openEncryptedVault)(key);
+      cachedDatabase = connection.database;
       const store = deps.createStore
         ? deps.createStore(connection.database)
         : new SqliteVaultStore(connection.database);
@@ -47,7 +49,16 @@ export async function getVaultStore(deps: VaultOpenDeps = {}): Promise<VaultStor
 
 export function resetVaultForTests(): void {
   cachedStore = null;
+  cachedDatabase = null;
   opening = null;
+}
+
+/** Returns the open encrypted database, or null when the vault is unavailable. */
+export async function getVaultDatabase(
+  deps: VaultOpenDeps = {},
+): Promise<VaultDatabase | null> {
+  await getVaultStore(deps);
+  return cachedDatabase;
 }
 
 export interface VaultHydrationResult {

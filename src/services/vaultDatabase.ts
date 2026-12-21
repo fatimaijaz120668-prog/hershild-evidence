@@ -21,7 +21,7 @@ export class VaultError extends Error {
 
 export interface VaultDatabase {
   execAsync(source: string): Promise<void>;
-  runAsync(source: string, params?: SQLiteBindValue[]): Promise<unknown>;
+  runAsync(source: string, params?: SQLiteBindValue[]): Promise<{ changes: number }>;
   getAllAsync<T>(source: string, params?: SQLiteBindValue[]): Promise<T[]>;
   getFirstAsync<T>(source: string, params?: SQLiteBindValue[]): Promise<T | null>;
   closeAsync(): Promise<void>;
@@ -46,7 +46,10 @@ async function defaultOpenDatabase(name: string): Promise<VaultDatabase> {
   const db: SQLiteDatabase = await openDatabaseAsync(name);
   return {
     execAsync: (source) => db.execAsync(source),
-    runAsync: async (source, params = []) => db.runAsync(source, params),
+    runAsync: async (source, params = []) => {
+      const result = await db.runAsync(source, params);
+      return { changes: result.changes };
+    },
     getAllAsync: <T>(source: string, params: SQLiteBindValue[] = []) =>
       db.getAllAsync<T>(source, params),
     getFirstAsync: <T>(source: string, params: SQLiteBindValue[] = []) =>

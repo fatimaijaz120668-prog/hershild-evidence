@@ -107,6 +107,15 @@ export function HomeScreen() {
         >
           <ButtonText>{t.homeAddEvidence}</ButtonText>
         </Button>
+        <Button
+          testID="home-open-timeline"
+          variant="outline"
+          accessibilityLabel={t.homeOpenTimeline}
+          onPress={() => router.push('/timeline')}
+          style={styles.cta}
+        >
+          <ButtonText>{t.homeOpenTimeline}</ButtonText>
+        </Button>
       </Card>
 
       <Box className="mt-4">

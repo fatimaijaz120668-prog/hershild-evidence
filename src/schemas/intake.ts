@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const MAX_INTAKE_FILES = 10;
-export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export const intakeSourceTypes = [
   'screenshot_photo',
@@ -21,6 +21,10 @@ export type IntakeSourceMethod = (typeof intakeSourceMethods)[number];
 export const artifactStatuses = ['ready', 'failed'] as const;
 export type ArtifactStatus = (typeof artifactStatuses)[number];
 
+export const sha256Schema = z
+  .string()
+  .regex(/^[0-9a-f]{64}$/, 'sha256 must be 64 lowercase hex characters');
+
 export const artifactDraftSchema = z.object({
   id: z.string().min(1),
   sourceType: z.enum(intakeSourceTypes),
@@ -31,6 +35,7 @@ export const artifactDraftSchema = z.object({
   localUri: z.string().min(1),
   importedAt: z.iso.datetime(),
   status: z.enum(artifactStatuses),
+  sha256: sha256Schema,
 });
 
 export type ArtifactDraft = z.infer<typeof artifactDraftSchema>;

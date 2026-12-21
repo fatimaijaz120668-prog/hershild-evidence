@@ -12,8 +12,17 @@ import {
   rejectionMessage,
   type IntakeRejectionCode,
 } from './intakeGuards';
+import {
+  defaultSha256ChunkReader,
+  hashFileSha256,
+  verifyFileSha256,
+  type Sha256ChunkReader,
+} from './sha256';
 
-export type IntakeServiceErrorCode = IntakeRejectionCode | 'copy_failed';
+export type IntakeServiceErrorCode =
+  | IntakeRejectionCode
+  | 'copy_failed'
+  | 'hash_failed';
 
 export class IntakeError extends Error {
   readonly code: IntakeServiceErrorCode;
@@ -37,6 +46,7 @@ export interface IntakeFileSystem {
   getSize(uri: string): number | null;
   copy(sourceUri: string, destinationUri: string): Promise<void>;
   remove(uri: string): void;
+  readChunk?: Sha256ChunkReader;
 }
 
 const INTAKE_FOLDER_PARTS = ['evidence', 'intake'] as const;
@@ -80,6 +90,7 @@ export const defaultIntakeFileSystem: IntakeFileSystem = {
       // Removing a partial copy is best-effort; the draft is never recorded.
     }
   },
+  readChunk: defaultSha256ChunkReader,
 };
 
 let fallbackSequence = 0;
@@ -109,6 +120,7 @@ export interface CopyPickedFileInput {
   now?: string;
   id?: string;
   fileSystem?: IntakeFileSystem;
+  hashReader?: Sha256ChunkReader;
 }
 
 /**
@@ -174,6 +186,19 @@ export async function copyPickedFileToPrivateStorage(
     }
   }
 
+  let sha256: string;
+  try {
+    const reader =
+      input.hashReader ?? fileSystem.readChunk ?? defaultSha256ChunkReader;
+    sha256 = await hashFileSha256(destinationUri, reader);
+  } catch {
+    fileSystem.remove(destinationUri);
+    throw new IntakeError(
+      'hash_failed',
+      'The private copy could not be hashed. Try again.',
+    );
+  }
+
   const draft = artifactDraftSchema.safeParse({
     id,
     sourceType: input.sourceType,
@@ -184,6 +209,7 @@ export async function copyPickedFileToPrivateStorage(
     localUri: destinationUri,
     importedAt,
     status: 'ready',
+    sha256,
   });
   if (!draft.success) {
     fileSystem.remove(destinationUri);
@@ -193,6 +219,18 @@ export async function copyPickedFileToPrivateStorage(
     );
   }
   return draft.data;
+}
+
+/** Re-verifies a saved private copy against its recorded SHA-256 digest. */
+export async function recheckPrivateCopySha256(
+  draft: Pick<ArtifactDraft, 'localUri' | 'sha256'>,
+  reader: Sha256ChunkReader = defaultSha256ChunkReader,
+): Promise<boolean> {
+  try {
+    return await verifyFileSha256(draft.localUri, draft.sha256, reader);
+  } catch {
+    return false;
+  }
 }
 
 export function deletePrivateCopy(

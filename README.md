@@ -191,6 +191,9 @@ context engine. The app follows the four codebase-guidance documents
 - **Step 09:** `complaint-bundle.zip` with manifest, hashes, offline verifier,
   tier-aware evidence, `/export` screen and Android share sheet via
   `expo-sharing`.
+- **Step 10:** official-limit size guard (10 files × 10 MB), deterministic
+  priority suggestion, user keep/leave-out choice and honest manifest
+  exclusions.
 
-Size guard, privacy-tier editing/redaction, safety/deletion controls and
-evaluation are built in later proposal steps.
+Privacy-tier editing/redaction, safety/deletion controls and evaluation are
+built in later proposal steps.

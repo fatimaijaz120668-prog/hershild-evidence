@@ -55,6 +55,18 @@ function makeArtifact(index: number): ArtifactDraft {
   };
 }
 
+const sizeGuardFixture = {
+  includedIds: [],
+  suggestedIds: [],
+  excluded: [],
+  warnings: [],
+  slots: 6,
+  documentCount: 4,
+  overSizeIds: [],
+  overFileLimit: false,
+  userOverrode: false,
+};
+
 function makeMeta(): ExportBundleMeta {
   return {
     uri: 'file:///private/exports/bundle/complaint-bundle.zip',
@@ -91,6 +103,7 @@ function makeMeta(): ExportBundleMeta {
       excluded: [{ id: 'art_2', fileName: 'big.pdf', reason: 'over-10mb' }],
     },
     files: {},
+    sizeGuard: sizeGuardFixture,
     bundle: {
       zipBytes: new Uint8Array(),
       files: {},
@@ -106,6 +119,7 @@ function makeMeta(): ExportBundleMeta {
       },
       hashesText: '',
       verifyHtml: '',
+      sizeGuard: sizeGuardFixture,
     },
   };
 }
@@ -163,6 +177,36 @@ describe('ExportScreen', () => {
       ),
     );
     expect(mockShareBundleFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('warns at the file limit, suggests keeps and lets the user drop an item', async () => {
+    for (let index = 1; index <= 8; index += 1) {
+      const item = makeArtifact(index);
+      useIntakeStore.getState().addItem({
+        ...item,
+        sourceType: index <= 6 ? 'chat_export' : 'screenshot_photo',
+        mimeType: 'text/plain',
+        fileName: `file-${index}.txt`,
+        sha256: String(index).padStart(64, 'a'),
+        privacyTier: 'T4',
+        quality: index % 2 === 0 ? 'high' : 'low',
+      });
+    }
+
+    await render(
+      <GluestackUIProvider mode="light">
+        <ExportScreen />
+      </GluestackUIProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('export-size-guard')).toBeOnTheScreen());
+    expect(screen.getByTestId('export-size-slots')).toHaveTextContent(/6 \/ 6$/);
+    expect(screen.getByTestId('export-guard-warning-over-file-limit')).toHaveTextContent(
+      /^More than 10 files would be submitted\./, 
+    );
+
+    await fireEvent.press(screen.getByTestId('export-guard-toggle-art_1'));
+    expect(screen.getByTestId('export-size-slots')).toHaveTextContent(/5 \/ 6$/);
+    expect(screen.getByTestId('export-guard-warning-choice')).toBeOnTheScreen();
   });
 
   it('handles share unavailable without removing the bundle', async () => {

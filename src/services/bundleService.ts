@@ -6,6 +6,7 @@ import { MAX_FILE_SIZE_BYTES, MAX_INTAKE_FILES } from '../schemas/intake';
 import { STATEMENT_MAX_CHARS } from '../schemas/case';
 import type { RenderedPdf } from './pdfService';
 import { sha256Hex } from './sha256';
+import { evaluateSizeGuard, type SizeGuardResult } from './sizeGuard';
 import { buildVerifyHtml, type VerifyFileEntry } from './verifyTemplate';
 
 export const APP_NAME = 'HerShield Evidence';
@@ -23,6 +24,7 @@ export interface BundleArtifactInput {
   qualityReason?: string | null;
   eventTime?: string | null;
   description?: string | null;
+  importedAt?: string | null;
 }
 
 export interface BundleEvidencePayload {
@@ -87,6 +89,8 @@ export interface BuildBundleInput {
   documents: RenderedPdf[];
   generatedAt: string;
   extraExcluded?: BundleExcludedEntry[];
+  /** User override for which content artifacts to keep; null = suggestion. */
+  selectedIds?: string[] | null;
 }
 
 export interface BuiltBundle {
@@ -95,6 +99,7 @@ export interface BuiltBundle {
   manifest: BundleManifest;
   hashesText: string;
   verifyHtml: string;
+  sizeGuard: SizeGuardResult;
 }
 
 function sanitizeFileName(value: string): string {
@@ -141,6 +146,17 @@ export function buildComplaintBundle(input: BuildBundleInput): BuiltBundle {
 
   const items: BundleManifestItem[] = [];
   const excluded: BundleExcludedEntry[] = [];
+  const extraExcluded = input.extraExcluded ?? [];
+  const forcedExcluded = new Map<string, BundleExcludedEntry>();
+  for (const entry of extraExcluded) {
+    forcedExcluded.set(entry.id, entry);
+  }
+  const pendingCandidates: Array<{
+    artifact: BundleArtifactInput;
+    tier: PrivacyTier;
+    item: BundleManifestItem;
+    payload: BundleEvidencePayload;
+  }> = [];
 
   for (const artifact of input.artifacts) {
     const tier = artifact.privacyTier ?? 'T1';
@@ -164,6 +180,10 @@ export function buildComplaintBundle(input: BuildBundleInput): BuiltBundle {
     }
     if (tier === 'T1') {
       item.sha256 = artifact.sha256;
+      items.push(item);
+      continue;
+    }
+    if (forcedExcluded.has(artifact.id)) {
       items.push(item);
       continue;
     }
@@ -194,6 +214,28 @@ export function buildComplaintBundle(input: BuildBundleInput): BuiltBundle {
       continue;
     }
 
+    pendingCandidates.push({ artifact, tier, item, payload });
+  }
+
+  const sizeGuard = evaluateSizeGuard(
+    pendingCandidates.map(({ artifact, tier, payload }) => ({
+      id: artifact.id,
+      fileName: artifact.fileName,
+      sourceType: artifact.sourceType,
+      sizeBytes: payload.bytes.length,
+      quality: artifact.quality ?? null,
+      importedAt: artifact.importedAt ?? null,
+      privacyTier: tier,
+    })),
+    { documentCount: input.documents.length, selectedIds: input.selectedIds ?? null },
+  );
+  const includedSet = new Set(sizeGuard.includedIds);
+
+  for (const { artifact, tier, item, payload } of pendingCandidates) {
+    if (!includedSet.has(artifact.id)) {
+      items.push(item);
+      continue;
+    }
     const relativePath = uniqueEvidencePath(artifact, payload, usedPaths);
     const digest = sha256Hex(payload.bytes);
     files[relativePath] = payload.bytes;
@@ -217,11 +259,13 @@ export function buildComplaintBundle(input: BuildBundleInput): BuiltBundle {
     items.push(item);
   }
 
-  for (const extra of input.extraExcluded ?? []) {
-    if (!excluded.some((entry) => entry.id === extra.id && entry.reason === extra.reason)) {
-      excluded.push(extra);
+  const addExcluded = (entry: BundleExcludedEntry) => {
+    if (!excluded.some((existing) => existing.id === entry.id && existing.reason === entry.reason)) {
+      excluded.push(entry);
     }
-  }
+  };
+  for (const entry of sizeGuard.excluded) addExcluded(entry);
+  for (const entry of extraExcluded) addExcluded(entry);
 
   const documents: BundleManifestDocument[] = [];
   for (const doc of input.documents) {
@@ -271,7 +315,7 @@ export function buildComplaintBundle(input: BuildBundleInput): BuiltBundle {
   files['verify.html'] = strToU8(verifyHtml);
 
   const zipBytes = zipSync(files, { level: 6 });
-  return { zipBytes, files, manifest, hashesText, verifyHtml };
+  return { zipBytes, files, manifest, hashesText, verifyHtml, sizeGuard };
 }
 
 const REASON_TEXT: Record<string, string> = {
@@ -281,6 +325,7 @@ const REASON_TEXT: Record<string, string> = {
   'redacted-preview-required': 'A redacted preview is required before this item can be included.',
   'encryption-required': 'A time-limited encrypted copy is required before this item can be included.',
   'file-unavailable': 'The private copy could not be read.',
+  'left-out-by-user': 'You chose not to include this item.',
 };
 
 export function describeExclusionReason(reason: string): string {

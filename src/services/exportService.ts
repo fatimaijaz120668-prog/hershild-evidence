@@ -18,6 +18,7 @@ import {
   type RenderedPdf,
 } from './pdfService';
 import type { PdfEvidenceItem } from './pdfTemplates';
+import type { SizeGuardResult } from './sizeGuard';
 
 export interface ExportServiceDeps extends PdfServiceDeps {
   prepareEvidence?: (input: {
@@ -45,6 +46,7 @@ export interface ExportBundleMeta {
   manifest: BundleManifest;
   files: Record<string, Uint8Array>;
   bundle: BuiltBundle;
+  sizeGuard: SizeGuardResult;
   keyMetadata?: Array<{
     keyId: string;
     keyBase64: string;
@@ -59,6 +61,7 @@ export interface CreateBundleInput {
   items: ArtifactDraft[];
   language: Language;
   generatedAt?: string;
+  selectedIds?: string[] | null;
   deps?: ExportServiceDeps;
 }
 
@@ -75,6 +78,7 @@ export function buildBundleArtifacts(items: ArtifactDraft[]): BundleArtifactInpu
     qualityReason: item.qualityReason ?? null,
     eventTime: null,
     description: item.description ?? '',
+    importedAt: item.importedAt,
   }));
 }
 
@@ -146,6 +150,7 @@ export async function createComplaintBundle(
     documents: renderedPdfs,
     generatedAt,
     extraExcluded,
+    selectedIds: input.selectedIds ?? null,
   });
 
   const fileName = 'complaint-bundle.zip';
@@ -167,6 +172,7 @@ export async function createComplaintBundle(
     manifest: bundle.manifest,
     files: bundle.files,
     bundle,
+    sizeGuard: bundle.sizeGuard,
     keyMetadata,
   };
 }

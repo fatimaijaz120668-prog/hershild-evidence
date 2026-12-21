@@ -77,6 +77,17 @@ export interface AppStrings {
   exportIncludedLabel: string;
   exportExcludedHeading: string;
   exportNoExcluded: string;
+  exportSizeGuardHeading: string;
+  exportSizeSlotsPrefix: string;
+  exportSizeOverFileWarning: string;
+  exportSizeTooLargeWarning: string;
+  exportSizeLeftOutWarning: string;
+  exportSuggestionNote: string;
+  exportKeepItem: string;
+  exportDropItem: string;
+  exportKeptPrefix: string;
+  exportDropConfirmTitle: string;
+  exportDropConfirmBody: string;
   exportShare: string;
   exportSharedNotice: string;
   exportShareUnavailable: string;
@@ -220,6 +231,21 @@ export const strings: Record<Language, AppStrings> = {
     exportIncludedLabel: 'Included files',
     exportExcludedHeading: 'Not included',
     exportNoExcluded: 'Nothing was left out.',
+    exportSizeGuardHeading: 'Official limit check (10 files × 10 MB)',
+    exportSizeSlotsPrefix: 'Evidence slots left after the four PDFs',
+    exportSizeOverFileWarning:
+      'More than 10 files would be submitted. The list below shows the suggested keeps and the items left out.',
+    exportSizeTooLargeWarning:
+      'A file larger than 10 MB cannot be included. Choose a smaller copy or leave it in your private vault.',
+    exportSizeLeftOutWarning: 'Some items are left out by your choice.',
+    exportSuggestionNote:
+      'Suggested order: chat exports and documents first, then higher quality, then earlier imports. You decide what to keep.',
+    exportKeepItem: 'Keep in bundle',
+    exportDropItem: 'Leave out',
+    exportKeptPrefix: 'In bundle',
+    exportDropConfirmTitle: 'Leave this item out?',
+    exportDropConfirmBody:
+      'This keeps the item in your private vault but leaves it out of complaint-bundle.zip.',
     exportShare: 'Share bundle',
     exportSharedNotice: 'Share sheet opened. The bundle stays saved on this phone.',
     exportShareUnavailable: 'Sharing is not available in this build. The bundle is still saved on this phone.',
@@ -235,6 +261,7 @@ export const strings: Record<Language, AppStrings> = {
       'redacted-preview-required': 'A redacted preview is required before this item can be included.',
       'encryption-required': 'A time-limited encrypted copy is required before this item can be included.',
       'file-unavailable': 'The private copy could not be read.',
+      'left-out-by-user': 'You chose not to include this item.',
     },
     exportReasonUnknown: 'This item was not included.',
     caseTitle: 'Complaint statement',
@@ -396,6 +423,21 @@ export const strings: Record<Language, AppStrings> = {
     exportIncludedLabel: 'شامل فائلیں',
     exportExcludedHeading: 'شامل نہیں',
     exportNoExcluded: 'کوئی چیز نہیں چھوڑی گئی۔',
+    exportSizeGuardHeading: 'سرکاری حد کی جانچ (10 فائلیں × 10 MB)',
+    exportSizeSlotsPrefix: 'چار PDFs کے بعد شواہد کی جگہیں',
+    exportSizeOverFileWarning:
+      '10 سے زیادہ فائلیں جمع ہو جائیں گی۔ نیچے تجویز کردہ رکھی گئی فائلیں اور چھوڑے گئے آئٹم دکھائے گئے ہیں۔',
+    exportSizeTooLargeWarning:
+      '10 MB سے بڑی فائل شامل نہیں ہو سکتی۔ چھوٹی کاپی منتخب کریں یا اسے نجی والٹ میں رہنے دیں۔',
+    exportSizeLeftOutWarning: 'کچھ آئٹم آپ کے انتخاب سے چھوڑے گئے ہیں۔',
+    exportSuggestionNote:
+      'تجویز کردہ ترتیب: چیٹ ایکسپورٹ اور دستاویزات پہلے، پھر بہتر معیار، پھر پہلے درآمد شدہ۔ کیا رکھنا ہے یہ آپ کا فیصلہ ہے۔',
+    exportKeepItem: 'بنڈل میں رکھیں',
+    exportDropItem: 'چھوڑ دیں',
+    exportKeptPrefix: 'بنڈل میں',
+    exportDropConfirmTitle: 'یہ آئٹم چھوڑ دیں؟',
+    exportDropConfirmBody:
+      'یہ آئٹم آپ کے نجی والٹ میں رہے گا لیکن complaint-bundle.zip میں شامل نہیں ہوگا۔',
     exportShare: 'بنڈل شیئر کریں',
     exportSharedNotice: 'شیئر شیٹ کھل گئی۔ بنڈل اس فون پر محفوظ رہتا ہے۔',
     exportShareUnavailable: 'اس بلڈ میں شیئرنگ دستیاب نہیں۔ بنڈل پھر بھی اس فون پر محفوظ ہے۔',
@@ -411,6 +453,7 @@ export const strings: Record<Language, AppStrings> = {
       'redacted-preview-required': 'شامل کرنے سے پہلے ریڈیکٹڈ پیش منظر ضروری ہے۔',
       'encryption-required': 'شامل کرنے سے پہلے محدود وقت کی خفیہ کاپی ضروری ہے۔',
       'file-unavailable': 'نجی کاپی پڑھی نہیں جا سکی۔',
+      'left-out-by-user': 'آپ نے یہ آئٹم شامل نہ کرنے کا انتخاب کیا۔',
     },
     exportReasonUnknown: 'یہ آئٹم شامل نہیں کیا گیا۔',
     caseTitle: 'شکایت کا بیان',

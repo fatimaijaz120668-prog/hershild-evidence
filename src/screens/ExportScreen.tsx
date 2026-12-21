@@ -18,6 +18,10 @@ import {
   type ExportBundleMeta,
 } from '../services/exportService';
 import { formatBytes } from '../services/intakeGuards';
+import {
+  evaluateSizeGuard,
+  isEvidenceContentTier,
+} from '../services/sizeGuard';
 import { SessionTimelineStore } from '../services/sessionTimelineStore';
 import { getTimelineStore } from '../services/timelineService';
 import { getVaultStore } from '../services/vaultService';
@@ -41,6 +45,7 @@ export function ExportScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [meta, setMeta] = useState<ExportBundleMeta | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,6 +76,35 @@ export function ExportScreen() {
     };
   }, []);
 
+  const contentItems = items.filter((item) =>
+    isEvidenceContentTier(item.privacyTier ?? 'T1'),
+  );
+  const guard = evaluateSizeGuard(
+    contentItems.map((item) => ({
+      id: item.id,
+      fileName: item.fileName,
+      sourceType: item.sourceType,
+      sizeBytes: item.sizeBytes,
+      quality: item.quality ?? null,
+      importedAt: item.importedAt,
+      privacyTier: item.privacyTier ?? 'T1',
+    })),
+    { selectedIds, documentCount: 4 },
+  );
+  const keptIds = new Set(guard.includedIds);
+
+  const toggleKeep = (id: string) => {
+    const next = new Set(guard.includedIds);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    setSelectedIds(Array.from(next));
+    setMeta(null);
+    setNotice(null);
+  };
+
   const handleGenerate = async () => {
     if (busy) return;
     setBusy(true);
@@ -82,6 +116,7 @@ export function ExportScreen() {
         events,
         items: useIntakeStore.getState().items,
         language,
+        selectedIds,
         deps: {
           appendAudit: async () => {
             const vault = await getVaultStore();
@@ -202,6 +237,81 @@ export function ExportScreen() {
           <ButtonText>{busy ? t.exportGenerating : t.exportGenerate}</ButtonText>
         </Button>
       </Card>
+
+      {contentItems.length > 0 ? (
+        <Card testID="export-size-guard" className="gap-2 border-border bg-card p-3">
+          <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+            {t.exportSizeGuardHeading}
+          </Text>
+          <Text testID="export-size-slots" size="xs" className="text-muted-foreground">
+            {`${t.exportSizeSlotsPrefix}: ${guard.includedIds.length} / ${guard.slots}`}
+          </Text>
+          {guard.warnings.includes('over-file-limit') ? (
+            <Text
+              testID="export-guard-warning-over-file-limit"
+              size="xs"
+              className="text-warning"
+              accessibilityLiveRegion="polite"
+            >
+              {t.exportSizeOverFileWarning}
+            </Text>
+          ) : null}
+          {guard.warnings.includes('file-too-large') ? (
+            <Text
+              testID="export-guard-warning-too-large"
+              size="xs"
+              className="text-warning"
+              accessibilityLiveRegion="polite"
+            >
+              {t.exportSizeTooLargeWarning}
+            </Text>
+          ) : null}
+          {guard.warnings.includes('left-out-by-choice') ? (
+            <Text testID="export-guard-warning-choice" size="xs" className="text-warning">
+              {t.exportSizeLeftOutWarning}
+            </Text>
+          ) : null}
+          <Text size="xs" className="text-muted-foreground" style={isUrdu ? styles.urduBody : undefined}>
+            {t.exportSuggestionNote}
+          </Text>
+          <VStack space="sm" className="gap-2">
+            {contentItems.map((item) => {
+              const tooLarge = guard.overSizeIds.includes(item.id);
+              const kept = keptIds.has(item.id);
+              return (
+                <Box
+                  key={item.id}
+                  testID={`export-guard-item-${item.id}`}
+                  className="gap-2 rounded-lg border border-border p-2"
+                >
+                  <Text bold size="sm" className="text-foreground">
+                    {`${item.fileName} • ${formatBytes(item.sizeBytes)}`}
+                  </Text>
+                  <Text size="xs" className="text-muted-foreground">
+                    {`${item.sourceType}${item.quality ? ` • ${item.quality}` : ''} • ${item.privacyTier ?? 'T1'}`}
+                  </Text>
+                  {tooLarge ? (
+                    <Text testID={`export-guard-too-large-${item.id}`} size="xs" className="text-warning">
+                      {t.exportReasons['over-10mb']}
+                    </Text>
+                  ) : (
+                    <Button
+                      testID={`export-guard-toggle-${item.id}`}
+                      variant={kept ? 'outline' : 'default'}
+                      size="sm"
+                      accessibilityLabel={kept ? t.exportDropItem : t.exportKeepItem}
+                      onPress={() => toggleKeep(item.id)}
+                      style={styles.action}
+                    >
+                      <ButtonText>{kept ? t.exportDropItem : t.exportKeepItem}</ButtonText>
+                    </Button>
+                  )}
+                </Box>
+              );
+            })}
+          </VStack>
+        </Card>
+      ) : null}
 
       {meta ? (
         <Card testID="export-result" className="gap-2 border-border bg-card p-3">

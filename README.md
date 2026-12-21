@@ -185,6 +185,9 @@ context engine. The app follows the four codebase-guidance documents
 - **Step 07:** structured complaint form and editable statement on `/case`,
   with inline validation, 3,400-character cap, encrypted-vault draft and
   session fallback.
+- **Step 08:** four local PDFs (statement, timeline, evidence index, legal
+  notes) built from HTML templates with EN/UR support, embedded Noto Nastaliq
+  Urdu font and a pure-JS fallback.
 
-PDF/ZIP bundle export, size guard, privacy tiers, safety/deletion controls and
+ZIP bundle export, size guard, privacy tiers, safety/deletion controls and
 evaluation are built in later proposal steps.

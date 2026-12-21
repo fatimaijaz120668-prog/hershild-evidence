@@ -179,7 +179,12 @@ context engine. The app follows the four codebase-guidance documents
   and Jest/RNTL tests.
 - **Step 02b:** Android share-sheet intake for images, PDFs and `.txt`/`.zip`
   chat exports via `expo-share-intent`, gated by consent, with tests.
+- **Step 03–06:** SHA-256 hashing/dedupe, SQLCipher encrypted vault with
+  Keystore-backed key, timeline/manual events/tags/search and deterministic
+  WhatsApp/PDF/image parsers.
+- **Step 07:** structured complaint form and editable statement on `/case`,
+  with inline validation, 3,400-character cap, encrypted-vault draft and
+  session fallback.
 
-Hashing, encrypted vault storage, timeline/parsers, complaint form, PDF/ZIP
-bundle export, privacy tiers, safety/deletion controls and evaluation are built
-in later proposal steps.
+PDF/ZIP bundle export, size guard, privacy tiers, safety/deletion controls and
+evaluation are built in later proposal steps.

@@ -1,3 +1,4 @@
+import type { CaseRecord } from '../schemas/case';
 import type { ConsentRecord } from '../schemas/consent';
 import type { ArtifactDraft } from '../schemas/intake';
 import { useConsentStore } from '../store/consentStore';
@@ -93,6 +94,19 @@ export async function persistConsentToVault(record: ConsentRecord): Promise<bool
   }
   try {
     await vault.saveConsent(record);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function persistCaseToVault(record: CaseRecord): Promise<boolean> {
+  const vault = await getVaultStore();
+  if (!vault) {
+    return false;
+  }
+  try {
+    await vault.saveCase(record);
     return true;
   } catch {
     return false;

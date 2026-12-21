@@ -14,6 +14,7 @@ export const VAULT_SCHEMA_STATEMENTS: readonly string[] = [
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL CHECK (length(trim(name)) > 0),
     statement TEXT NOT NULL DEFAULT '',
+    form_data TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,

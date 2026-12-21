@@ -126,6 +126,15 @@ export function HomeScreen() {
         >
           <ButtonText>{t.homeOpenTimeline}</ButtonText>
         </Button>
+        <Button
+          testID="home-open-case"
+          variant="outline"
+          accessibilityLabel={t.homeOpenCase}
+          onPress={() => router.push('/case')}
+          style={styles.cta}
+        >
+          <ButtonText>{t.homeOpenCase}</ButtonText>
+        </Button>
       </Card>
 
       <Box className="mt-4">

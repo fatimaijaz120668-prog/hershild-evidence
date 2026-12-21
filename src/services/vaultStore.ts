@@ -1,3 +1,9 @@
+import {
+  caseRecordSchema,
+  complaintFormAnswersSchema,
+  emptyComplaintAnswers,
+  type CaseRecord,
+} from '../schemas/case';
 import { consentRecordSchema, type ConsentRecord } from '../schemas/consent';
 import { artifactDraftSchema, type ArtifactDraft } from '../schemas/intake';
 import { parserSummarySchema, type ParserSummary } from '../schemas/parsers';
@@ -28,6 +34,8 @@ export interface VaultStore {
   loadConsent(): Promise<ConsentRecord | null>;
   saveConsent(record: ConsentRecord): Promise<void>;
   clearConsent(): Promise<void>;
+  loadCase(): Promise<CaseRecord | null>;
+  saveCase(record: CaseRecord): Promise<void>;
   listArtifacts(): Promise<ArtifactDraft[]>;
   saveArtifact(draft: ArtifactDraft): Promise<void>;
   deleteArtifact(id: string): Promise<void>;
@@ -48,6 +56,15 @@ interface ConsentRow {
   language: string;
   not_legal_advice: number;
   not_police: number;
+}
+
+interface CaseRow {
+  id: string;
+  name: string;
+  statement: string;
+  form_data: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 interface ArtifactRow {
@@ -165,6 +182,63 @@ export class SqliteVaultStore implements VaultStore {
   async clearConsent(): Promise<void> {
     await this.db.runAsync('DELETE FROM consent WHERE id = 1');
     await this.appendAudit({ action: 'consent_cleared', detail: null });
+  }
+
+  async loadCase(): Promise<CaseRecord | null> {
+    await this.ensureDefaultCase();
+    const row = await this.db.getFirstAsync<CaseRow>(
+      `SELECT id, name, statement, form_data, created_at, updated_at
+       FROM cases WHERE id = ?`,
+      [DEFAULT_CASE_ID],
+    );
+    if (!row) {
+      return null;
+    }
+    let answers = emptyComplaintAnswers;
+    if (row.form_data) {
+      try {
+        const parsedAnswers = complaintFormAnswersSchema.safeParse(JSON.parse(row.form_data));
+        if (parsedAnswers.success) {
+          answers = parsedAnswers.data;
+        }
+      } catch {
+        answers = emptyComplaintAnswers;
+      }
+    }
+    const parsed = caseRecordSchema.safeParse({
+      id: row.id,
+      name: row.name,
+      statement: row.statement,
+      answers,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    });
+    return parsed.success ? parsed.data : null;
+  }
+
+  async saveCase(record: CaseRecord): Promise<void> {
+    const parsed = caseRecordSchema.safeParse(record);
+    if (!parsed.success || !parsed.data.name.trim()) {
+      throw new VaultError('validation_failed', 'The case record is not valid.');
+    }
+    const value = parsed.data;
+    await this.db.runAsync(
+      `INSERT INTO cases (id, name, statement, form_data, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         statement = excluded.statement,
+         form_data = excluded.form_data,
+         updated_at = excluded.updated_at`,
+      [
+        value.id,
+        value.name,
+        value.statement,
+        JSON.stringify(value.answers),
+        value.createdAt,
+        value.updatedAt,
+      ],
+    );
   }
 
   async listArtifacts(): Promise<ArtifactDraft[]> {

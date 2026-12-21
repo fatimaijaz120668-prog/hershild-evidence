@@ -51,6 +51,8 @@ function makeMemoryStore(initialConsent: ConsentRecord | null, initialItems: Art
       storedConsent = null;
       audit.push('consent_cleared');
     },
+    loadCase: async () => null,
+    saveCase: async () => undefined,
     listArtifacts: async () => [...storedItems],
     saveArtifact: async (draft) => {
       storedItems = [...storedItems.filter((item) => item.id !== draft.id), draft];

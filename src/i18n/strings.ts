@@ -1,3 +1,4 @@
+import type { ComplaintFormErrorCode } from '../schemas/case';
 import type { Language } from '../schemas/consent';
 
 export type IntakeMessageCode =
@@ -60,6 +61,27 @@ export interface AppStrings {
   duplicateNotice: string;
   fingerprintPrefix: string;
   homeOpenTimeline: string;
+  homeOpenCase: string;
+  caseTitle: string;
+  caseIntro: string;
+  caseNameLabel: string;
+  caseFormHeading: string;
+  caseWhoLabel: string;
+  casePlatformLabel: string;
+  caseWhenLabel: string;
+  caseSaidLabel: string;
+  caseWantLabel: string;
+  caseSavedLabel: string;
+  caseProgressPrefix: string;
+  caseGenerate: string;
+  caseSaveDraft: string;
+  caseSavedNotice: string;
+  caseSavedLocalNotice: string;
+  caseSessionNote: string;
+  caseStatementHeading: string;
+  caseStatementHint: string;
+  caseCounterPrefix: string;
+  complaintErrors: Record<ComplaintFormErrorCode, string>;
   timelineTitle: string;
   timelineIntro: string;
   timelineEmpty: string;
@@ -157,6 +179,39 @@ export const strings: Record<Language, AppStrings> = {
     duplicateNotice: 'This file is already saved, so a duplicate was not added.',
     fingerprintPrefix: 'SHA-256',
     homeOpenTimeline: 'Open timeline',
+    homeOpenCase: 'Complaint form',
+    caseTitle: 'Complaint statement',
+    caseIntro:
+      'Answer a few simple questions to prepare your complaint. Your answers stay on this phone and you can edit them at any time.',
+    caseNameLabel: 'Case name',
+    caseFormHeading: 'Your answers',
+    caseWhoLabel: 'Who contacted you?',
+    casePlatformLabel: 'Where did it happen? (for example WhatsApp, Instagram or SMS)',
+    caseWhenLabel: 'When did it start? (write “not sure” if you do not know)',
+    caseSaidLabel: 'What was said or shared?',
+    caseWantLabel: 'What do you want to happen next?',
+    caseSavedLabel: 'What evidence have you saved so far?',
+    caseProgressPrefix: 'Questions answered',
+    caseGenerate: 'Build statement from answers',
+    caseSaveDraft: 'Save draft',
+    caseSavedNotice: 'Draft saved in your encrypted vault on this phone.',
+    caseSavedLocalNotice: 'Draft saved for this session. The encrypted vault is not available in this build.',
+    caseSessionNote: 'Vault unavailable: this draft stays only for this session.',
+    caseStatementHeading: 'Your statement',
+    caseStatementHint:
+      'Edit this in your own words. It is capped at 3,400 characters to fit the online complaint form.',
+    caseCounterPrefix: 'Characters',
+    complaintErrors: {
+      name_required: 'Enter a name for this case.',
+      name_too_long: 'Use 80 characters or fewer for the case name.',
+      statement_too_long: 'Shorten the statement to 3,400 characters or fewer.',
+      who_required: 'Say who contacted you.',
+      platform_required: 'Say where this happened, for example WhatsApp or Instagram.',
+      when_required: 'Say when it started, or write that you are not sure.',
+      said_required: 'Describe what was said or shared.',
+      want_required: 'Say what you want to happen next.',
+      saved_required: 'List what evidence you have saved so far.',
+    },
     timelineTitle: 'Timeline',
     timelineIntro: 'Review dated evidence, add manual events, tag items and search locally.',
     timelineEmpty: 'No timeline items yet. Add evidence or create a manual event.',
@@ -267,6 +322,39 @@ export const strings: Record<Language, AppStrings> = {
     duplicateNotice: 'یہ فائل پہلے ہی محفوظ ہے، اس لیے دہری کاپی شامل نہیں کی گئی۔',
     fingerprintPrefix: 'SHA-256',
     homeOpenTimeline: 'ٹائم لائن کھولیں',
+    homeOpenCase: 'شکایت کا فارم',
+    caseTitle: 'شکایت کا بیان',
+    caseIntro:
+      'اپنی شکایت تیار کرنے کے لیے چند آسان سوالات کے جواب دیں۔ آپ کے جوابات اسی فون پر رہتے ہیں اور آپ انہیں کسی بھی وقت بدل سکتے ہیں۔',
+    caseNameLabel: 'کیس کا نام',
+    caseFormHeading: 'آپ کے جوابات',
+    caseWhoLabel: 'آپ سے کس نے رابطہ کیا؟',
+    casePlatformLabel: 'یہ کہاں ہوا؟ (مثلاً واٹس ایپ، انسٹاگرام یا ایس ایم ایس)',
+    caseWhenLabel: 'یہ کب شروع ہوا؟ (معلوم نہ ہو تو “پتہ نہیں” لکھیں)',
+    caseSaidLabel: 'کیا کہا گیا یا کیا شیئر کیا گیا؟',
+    caseWantLabel: 'آپ آگے کیا چاہتے/چاہتی ہیں؟',
+    caseSavedLabel: 'آپ نے اب تک کون سے شواہد محفوظ کیے ہیں؟',
+    caseProgressPrefix: 'جواب دیے گئے سوالات',
+    caseGenerate: 'جوابات سے بیان بنائیں',
+    caseSaveDraft: 'ڈرافٹ محفوظ کریں',
+    caseSavedNotice: 'ڈرافٹ اس فون کے انکرپٹڈ والٹ میں محفوظ ہو گیا۔',
+    caseSavedLocalNotice: 'ڈرافٹ صرف اس سیشن کے لیے محفوظ ہو گیا۔ اس بلڈ میں انکرپٹڈ والٹ دستیاب نہیں۔',
+    caseSessionNote: 'والٹ دستیاب نہیں: یہ ڈرافٹ صرف اس سیشن تک رہے گا۔',
+    caseStatementHeading: 'آپ کا بیان',
+    caseStatementHint:
+      'اسے اپنے الفاظ میں لکھیں۔ آن لائن شکایت فارم میں فٹ ہونے کے لیے اس کی حد 3,400 حروف ہے۔',
+    caseCounterPrefix: 'حروف',
+    complaintErrors: {
+      name_required: 'اس کیس کا نام لکھیں۔',
+      name_too_long: 'کیس کے نام کے لیے 80 حروف یا کم استعمال کریں۔',
+      statement_too_long: 'بیان کو 3,400 حروف یا کم کر دیں۔',
+      who_required: 'لکھیں کہ آپ سے کس نے رابطہ کیا۔',
+      platform_required: 'لکھیں کہ یہ کہاں ہوا، مثلاً واٹس ایپ یا انسٹاگرام۔',
+      when_required: 'لکھیں کہ یہ کب شروع ہوا، یا لکھیں کہ آپ کو یقین نہیں۔',
+      said_required: 'لکھیں کہ کیا کہا گیا یا شیئر کیا گیا۔',
+      want_required: 'لکھیں کہ آپ آگے کیا چاہتے/چاہتی ہیں۔',
+      saved_required: 'لکھیں کہ آپ نے اب تک کون سے شواہد محفوظ کیے ہیں۔',
+    },
     timelineTitle: 'ٹائم لائن',
     timelineIntro: 'تاریخ والے شواہد دیکھیں، دستی واقعہ شامل کریں، ٹیگ لگائیں اور مقامی تلاش کریں۔',
     timelineEmpty: 'ابھی ٹائم لائن میں کچھ نہیں۔ ثبوت شامل کریں یا دستی واقعہ بنائیں۔',

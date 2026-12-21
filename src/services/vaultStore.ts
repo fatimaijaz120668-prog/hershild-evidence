@@ -7,6 +7,7 @@ import {
 import { consentRecordSchema, type ConsentRecord } from '../schemas/consent';
 import { artifactDraftSchema, type ArtifactDraft } from '../schemas/intake';
 import { parserSummarySchema, type ParserSummary } from '../schemas/parsers';
+import { redactionBoxesSchema, type PrivacyTier, type RedactionBox } from '../schemas/privacy';
 import type { VaultDatabase } from './vaultDatabase';
 import { VaultError } from './vaultDatabase';
 import { DEFAULT_CASE_ID } from './vaultSchema';
@@ -78,6 +79,9 @@ interface ArtifactRow {
   imported_at: string;
   sha256: string;
   status: string;
+  privacy_tier?: string | null;
+  description?: string | null;
+  redaction_boxes?: string | null;
   parser_summary?: string | null;
 }
 
@@ -111,8 +115,26 @@ function parseStoredSummary(raw: string | null | undefined): ParserSummary | nul
   }
 }
 
+function parseStoredBoxes(raw: string | null | undefined): RedactionBox[] | null {
+  if (!raw) {
+    return null;
+  }
+  try {
+    const decoded: unknown = JSON.parse(raw);
+    const parsed = redactionBoxesSchema.safeParse(decoded);
+    return parsed.success && parsed.data.length > 0 ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 function rowToDraft(row: ArtifactRow): ArtifactDraft | null {
   const parserSummary = parseStoredSummary(row.parser_summary);
+  const redactionBoxes = parseStoredBoxes(row.redaction_boxes);
+  const privacyTier =
+    row.privacy_tier && row.privacy_tier !== 'T1'
+      ? (row.privacy_tier as PrivacyTier)
+      : undefined;
   const parsed = artifactDraftSchema.safeParse({
     id: row.id,
     sourceType: row.source_type,
@@ -125,6 +147,9 @@ function rowToDraft(row: ArtifactRow): ArtifactDraft | null {
     status: row.status === 'failed' ? 'failed' : 'ready',
     sha256: row.sha256,
     ...(parserSummary ? { parserSummary } : {}),
+    ...(privacyTier ? { privacyTier } : {}),
+    ...(row.description ? { description: row.description } : {}),
+    ...(redactionBoxes ? { redactionBoxes } : {}),
   });
   return parsed.success ? parsed.data : null;
 }
@@ -244,7 +269,8 @@ export class SqliteVaultStore implements VaultStore {
   async listArtifacts(): Promise<ArtifactDraft[]> {
     const rows = await this.db.getAllAsync<ArtifactRow>(
       `SELECT id, source_type, source_method, file_name, mime_type,
-              size_bytes, local_uri, imported_at, sha256, status, parser_summary
+              size_bytes, local_uri, imported_at, sha256, status,
+              privacy_tier, description, redaction_boxes, parser_summary
        FROM artifacts
        WHERE deleted_at IS NULL
        ORDER BY imported_at ASC, id ASC`,
@@ -270,8 +296,8 @@ export class SqliteVaultStore implements VaultStore {
       `INSERT OR REPLACE INTO artifacts (
          id, case_id, source_type, source_method, file_name, mime_type,
          size_bytes, local_uri, imported_at, sha256, status, privacy_tier,
-         created_at, deleted_at, parser_summary
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'T1', ?, NULL, ?)`,
+         description, redaction_boxes, created_at, deleted_at, parser_summary
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
       [
         value.id,
         DEFAULT_CASE_ID,
@@ -284,6 +310,11 @@ export class SqliteVaultStore implements VaultStore {
         value.importedAt,
         value.sha256,
         value.status,
+        value.privacyTier ?? 'T1',
+        value.description ?? null,
+        value.redactionBoxes && value.redactionBoxes.length > 0
+          ? JSON.stringify(value.redactionBoxes)
+          : null,
         value.importedAt,
         value.parserSummary ? JSON.stringify(value.parserSummary) : null,
       ],
@@ -321,7 +352,8 @@ export class SqliteVaultStore implements VaultStore {
   async findArtifactBySha256(sha256: string): Promise<ArtifactDraft | null> {
     const row = await this.db.getFirstAsync<ArtifactRow>(
       `SELECT id, source_type, source_method, file_name, mime_type,
-              size_bytes, local_uri, imported_at, sha256, status, parser_summary
+              size_bytes, local_uri, imported_at, sha256, status,
+              privacy_tier, description, redaction_boxes, parser_summary
        FROM artifacts
        WHERE sha256 = ? AND deleted_at IS NULL
        LIMIT 1`,

@@ -80,6 +80,7 @@ export interface BundleManifest {
   documents: BundleManifestDocument[];
   items: BundleManifestItem[];
   excluded: BundleExcludedEntry[];
+  keyHandling?: string;
 }
 
 export interface BuildBundleInput {
@@ -296,6 +297,12 @@ export function buildComplaintBundle(input: BuildBundleInput): BuiltBundle {
     documents,
     items,
     excluded,
+    ...(items.some((item) => item.encrypted)
+      ? {
+          keyHandling:
+            'T3 files use AES-256-GCM. The decryption key is not inside this bundle. The sender must share the key separately; it expires at keyExpiresAt and is kept only in the sender’s local export details.',
+        }
+      : {}),
   };
 
   const manifestBytes = strToU8(JSON.stringify(manifest, null, 2));
@@ -322,6 +329,8 @@ const REASON_TEXT: Record<string, string> = {
   'over-10mb': 'Larger than 10 MB, so it cannot be included.',
   'over-10-file-limit': 'Left out because the bundle is at the 10-file limit.',
   'redaction-missing': 'No redacted preview was created for this item yet.',
+  'redaction-unavailable-type': 'Redaction is not available for this file type; only PNG screenshots can be redacted.',
+  'redaction-failed': 'The redacted preview could not be created from this image.',
   'redacted-preview-required': 'A redacted preview is required before this item can be included.',
   'encryption-required': 'A time-limited encrypted copy is required before this item can be included.',
   'file-unavailable': 'The private copy could not be read.',

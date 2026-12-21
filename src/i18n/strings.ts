@@ -1,5 +1,6 @@
 import type { ComplaintFormErrorCode } from '../schemas/case';
 import type { Language } from '../schemas/consent';
+import type { PrivacyTier } from '../schemas/privacy';
 
 export type IntakeMessageCode =
   | 'permission_denied'
@@ -88,6 +89,30 @@ export interface AppStrings {
   exportKeptPrefix: string;
   exportDropConfirmTitle: string;
   exportDropConfirmBody: string;
+  privacySectionHeading: string;
+  privacyTierPrefix: string;
+  privacyTierDescriptions: Record<PrivacyTier, string>;
+  privacyIntimateNote: string;
+  privacyT4ConfirmTitle: string;
+  privacyT4ConfirmBody: string;
+  privacyT4ConfirmButton: string;
+  privacyRedactionHeading: string;
+  privacyRedactionHint: string;
+  privacyRedactionPngOnly: string;
+  privacyRedactionNeeded: string;
+  privacyAddBox: string;
+  privacyRemoveBox: string;
+  privacyBoxPrefix: string;
+  privacyBoxX: string;
+  privacyBoxY: string;
+  privacyBoxW: string;
+  privacyBoxH: string;
+  privacyDescriptionLabel: string;
+  privacyT3Note: string;
+  privacyKeysHeading: string;
+  privacyKeyExpiresPrefix: string;
+  privacyKeyBase64Prefix: string;
+  privacyKeyLocalNote: string;
   exportShare: string;
   exportSharedNotice: string;
   exportShareUnavailable: string;
@@ -246,6 +271,42 @@ export const strings: Record<Language, AppStrings> = {
     exportDropConfirmTitle: 'Leave this item out?',
     exportDropConfirmBody:
       'This keeps the item in your private vault but leaves it out of complaint-bundle.zip.',
+    privacySectionHeading: 'Privacy tier for each saved item',
+    privacyTierPrefix: 'Privacy tier',
+    privacyTierDescriptions: {
+      T0: 'Metadata only: file name and type in the manifest. No hash, date or file.',
+      T1: 'Hash + timestamp: SHA-256 and recorded date in the manifest. No file and no preview.',
+      T2: 'Redacted preview: a PNG copy with your black boxes only. The original is not included.',
+      T3: 'Encrypted file: AES-256-GCM copy in the bundle. The key is shared separately and expires after 7 days.',
+      T4: 'Full original: the complete private copy is included. Choose this only when you intend to share it.',
+    },
+    privacyIntimateNote:
+      'Every item, including intimate or private media, starts at T1. Never choose T4 unless you explicitly decide to share the original.',
+    privacyT4ConfirmTitle: 'Include the full original?',
+    privacyT4ConfirmBody:
+      'T4 includes the complete file in complaint-bundle.zip. Anyone with the bundle can open it. Choose T4 only if you really intend to share this original.',
+    privacyT4ConfirmButton: 'Include full original',
+    privacyRedactionHeading: 'Redact the T2 preview',
+    privacyRedactionHint:
+      'Add a box, then set its position and size in percent. Redacted areas become black pixels before the preview is saved.',
+    privacyRedactionPngOnly:
+      'Only PNG images can be redacted in this version. Use a PNG screenshot or choose another tier for this file.',
+    privacyRedactionNeeded: 'Add at least one redaction box before creating the bundle.',
+    privacyAddBox: 'Add redaction box',
+    privacyRemoveBox: 'Remove box',
+    privacyBoxPrefix: 'Box',
+    privacyBoxX: 'X %',
+    privacyBoxY: 'Y %',
+    privacyBoxW: 'Width %',
+    privacyBoxH: 'Height %',
+    privacyDescriptionLabel: 'Description for evidence index (optional)',
+    privacyT3Note:
+      'Encrypted copy with a time-limited key (7 days). The key is shown after the bundle is created and is never placed inside the ZIP.',
+    privacyKeysHeading: 'T3 decryption keys (share separately)',
+    privacyKeyExpiresPrefix: 'Expires',
+    privacyKeyBase64Prefix: 'Key',
+    privacyKeyLocalNote:
+      'These keys stay only in this export result. Copy or share a key separately from the bundle before it expires.',
     exportShare: 'Share bundle',
     exportSharedNotice: 'Share sheet opened. The bundle stays saved on this phone.',
     exportShareUnavailable: 'Sharing is not available in this build. The bundle is still saved on this phone.',
@@ -258,6 +319,8 @@ export const strings: Record<Language, AppStrings> = {
       'over-10mb': 'Larger than 10 MB, so it cannot be included.',
       'over-10-file-limit': 'Left out because the bundle is at the 10-file limit.',
       'redaction-missing': 'No redacted preview was created for this item yet.',
+      'redaction-unavailable-type': 'Only PNG images can be redacted in this version.',
+      'redaction-failed': 'The redacted preview could not be created from this image.',
       'redacted-preview-required': 'A redacted preview is required before this item can be included.',
       'encryption-required': 'A time-limited encrypted copy is required before this item can be included.',
       'file-unavailable': 'The private copy could not be read.',
@@ -438,6 +501,42 @@ export const strings: Record<Language, AppStrings> = {
     exportDropConfirmTitle: 'یہ آئٹم چھوڑ دیں؟',
     exportDropConfirmBody:
       'یہ آئٹم آپ کے نجی والٹ میں رہے گا لیکن complaint-bundle.zip میں شامل نہیں ہوگا۔',
+    privacySectionHeading: 'ہر محفوظ آئٹم کا پرائیویسی لیول',
+    privacyTierPrefix: 'پرائیویسی لیول',
+    privacyTierDescriptions: {
+      T0: 'صرف میٹاڈیٹا: مینی فیسٹ میں فائل کا نام اور قسم۔ کوئی ہیش، تاریخ یا فائل نہیں۔',
+      T1: 'ہیش + تاریخ: مینی فیسٹ میں SHA-256 اور ریکارڈ شدہ تاریخ۔ کوئی فائل یا پیش منظر نہیں۔',
+      T2: 'ریڈیکٹڈ پیش منظر: آپ کے کالے ڈبوں والی صرف PNG کاپی۔ اصل فائل شامل نہیں۔',
+      T3: 'خفیہ فائل: بنڈل میں AES-256-GCM کاپی۔ چابی الگ شیئر ہوتی ہے اور 7 دن بعد ختم ہو جاتی ہے۔',
+      T4: 'مکمل اصل فائل: پوری نجی کاپی شامل ہوتی ہے۔ صرف اس وقت منتخب کریں جب آپ اسے شیئر کرنا چاہتے/چاہتی ہیں۔',
+    },
+    privacyIntimateNote:
+      'ہر آئٹم، بشمول ذاتی یا حساس میڈیا، T1 سے شروع ہوتا ہے۔ جب تک آپ اصل فائل شیئر کرنے کا واضح فیصلہ نہ کریں T4 نہ چنیں۔',
+    privacyT4ConfirmTitle: 'مکمل اصل فائل شامل کریں؟',
+    privacyT4ConfirmBody:
+      'T4 پوری فائل complaint-bundle.zip میں شامل کرتا ہے۔ بنڈل رکھنے والا کوئی بھی اسے کھول سکتا ہے۔ T4 صرف اس وقت چنیں جب آپ واقعی یہ اصل فائل شیئر کرنا چاہتے/چاہتی ہیں۔',
+    privacyT4ConfirmButton: 'مکمل اصل فائل شامل کریں',
+    privacyRedactionHeading: 'T2 پیش منظر ریڈیکٹ کریں',
+    privacyRedactionHint:
+      'ڈبہ شامل کریں، پھر اس کی جگہ اور سائز فیصد میں لکھیں۔ پیش منظر محفوظ ہونے سے پہلے ریڈیکٹڈ حصے کالے پکسل بن جاتے ہیں۔',
+    privacyRedactionPngOnly:
+      'اس ورژن میں صرف PNG تصاویر ریڈیکٹ ہو سکتی ہیں۔ PNG اسکرین شاٹ استعمال کریں یا اس فائل کے لیے دوسرا لیول چنیں۔',
+    privacyRedactionNeeded: 'بنڈل بنانے سے پہلے کم از کم ایک ریڈیکشن ڈبہ شامل کریں۔',
+    privacyAddBox: 'ریڈیکشن ڈبہ شامل کریں',
+    privacyRemoveBox: 'ڈبہ ہٹائیں',
+    privacyBoxPrefix: 'ڈبہ',
+    privacyBoxX: 'X %',
+    privacyBoxY: 'Y %',
+    privacyBoxW: 'چوڑائی %',
+    privacyBoxH: 'اونچائی %',
+    privacyDescriptionLabel: 'شواہد کی فہرست کے لیے تفصیل (اختیاری)',
+    privacyT3Note:
+      'محدود وقت کی چابی کے ساتھ خفیہ کاپی (7 دن)۔ چابی بنڈل بننے کے بعد دکھائی جاتی ہے اور ZIP کے اندر کبھی نہیں رکھی جاتی۔',
+    privacyKeysHeading: 'T3 ڈکرپشن چابیاں (الگ شیئر کریں)',
+    privacyKeyExpiresPrefix: 'میعاد ختم',
+    privacyKeyBase64Prefix: 'چابی',
+    privacyKeyLocalNote:
+      'یہ چابیاں صرف اسی ایکسپورٹ نتیجے میں رہتی ہیں۔ میعاد ختم ہونے سے پہلے چابی بنڈل سے الگ کاپی یا شیئر کریں۔',
     exportShare: 'بنڈل شیئر کریں',
     exportSharedNotice: 'شیئر شیٹ کھل گئی۔ بنڈل اس فون پر محفوظ رہتا ہے۔',
     exportShareUnavailable: 'اس بلڈ میں شیئرنگ دستیاب نہیں۔ بنڈل پھر بھی اس فون پر محفوظ ہے۔',
@@ -450,6 +549,8 @@ export const strings: Record<Language, AppStrings> = {
       'over-10mb': '10 MB سے بڑی ہے، اس لیے شامل نہیں ہو سکتی۔',
       'over-10-file-limit': 'بنڈل 10 فائلوں کی حد پر ہونے کی وجہ سے چھوڑ دی گئی۔',
       'redaction-missing': 'اس آئٹم کا ریڈیکٹڈ پیش منظر ابھی نہیں بنا۔',
+      'redaction-unavailable-type': 'اس ورژن میں صرف PNG تصاویر ریڈیکٹ ہو سکتی ہیں۔',
+      'redaction-failed': 'اس تصویر کا ریڈیکٹڈ پیش منظر نہیں بن سکا۔',
       'redacted-preview-required': 'شامل کرنے سے پہلے ریڈیکٹڈ پیش منظر ضروری ہے۔',
       'encryption-required': 'شامل کرنے سے پہلے محدود وقت کی خفیہ کاپی ضروری ہے۔',
       'file-unavailable': 'نجی کاپی پڑھی نہیں جا سکی۔',

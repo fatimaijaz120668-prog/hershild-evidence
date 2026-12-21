@@ -22,6 +22,7 @@ describe('intake schema and guardrails', () => {
       localUri: 'file:///private/evidence/intake/screenshot.png',
       importedAt: '2026-12-20T10:00:00.000Z',
       status: 'ready',
+      sha256: 'a'.repeat(64),
     });
     expect(parsed.success).toBe(true);
   });
@@ -37,8 +38,11 @@ describe('intake schema and guardrails', () => {
       localUri: 'file:///private/evidence/intake/screenshot.png',
       importedAt: '2026-12-20T10:00:00.000Z',
       status: 'ready',
+      sha256: 'a'.repeat(64),
     };
     expect(artifactDraftSchema.safeParse({ ...base, sourceType: 'link' }).success).toBe(false);
+    expect(artifactDraftSchema.safeParse({ ...base, sha256: 'abc' }).success).toBe(false);
+    expect(artifactDraftSchema.safeParse({ ...base, sha256: 'A'.repeat(64) }).success).toBe(false);
     expect(artifactDraftSchema.safeParse({ ...base, status: 'pending' }).success).toBe(false);
     expect(artifactDraftSchema.safeParse({ ...base, sizeBytes: 0 }).success).toBe(false);
     expect(artifactDraftSchema.safeParse({ ...base, sizeBytes: -5 }).success).toBe(false);

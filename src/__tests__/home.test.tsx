@@ -26,6 +26,7 @@ function makeDraft(index: number): ArtifactDraft {
     localUri: `file:///private/evidence/intake/shot-${index}.png`,
     importedAt: '2026-12-20T10:00:00.000Z',
     status: 'ready',
+    sha256: String(index).padStart(64, 'a'),
   };
 }
 

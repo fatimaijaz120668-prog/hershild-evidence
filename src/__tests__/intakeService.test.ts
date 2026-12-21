@@ -4,20 +4,25 @@ import {
   copyPickedFileToPrivateStorage,
   deletePrivateCopy,
   IntakeError,
+  recheckPrivateCopySha256,
   type IntakeFileSystem,
 } from '../services/intakeService';
+import { sha256Hex } from '../services/sha256';
 
 interface FakeFile {
   size: number;
+  bytes: Uint8Array;
 }
 
 function makeFakeFileSystem(options?: {
   copyError?: boolean;
   reportedDestinationSize?: number | null;
+  readError?: boolean;
 }) {
+  const sourceBytes = Uint8Array.from({ length: 2048 }, (_, index) => index % 251);
   const files = new Map<string, FakeFile>([
-    ['content://source/1', { size: 2048 }],
-    ['content://source/empty', { size: 0 }],
+    ['content://source/1', { size: 2048, bytes: sourceBytes }],
+    ['content://source/empty', { size: 0, bytes: new Uint8Array(0) }],
   ]);
   const copies: Array<{ source: string; destination: string }> = [];
   const removed: string[] = [];
@@ -33,7 +38,7 @@ function makeFakeFileSystem(options?: {
     },
     copy: jest.fn(async (source: string, destination: string) => {
       if (options?.copyError) {
-        files.set(destination, { size: 1 });
+        files.set(destination, { size: 1, bytes: new Uint8Array(1) });
         throw new Error('disk full');
       }
       const sourceFile = files.get(source);
@@ -41,11 +46,21 @@ function makeFakeFileSystem(options?: {
         throw new Error('source missing');
       }
       copies.push({ source, destination });
-      files.set(destination, { size: sourceFile.size });
+      files.set(destination, { size: sourceFile.size, bytes: sourceFile.bytes });
     }),
     remove: (uri) => {
       removed.push(uri);
       files.delete(uri);
+    },
+    readChunk: async (uri, offset, length) => {
+      if (options?.readError) {
+        throw new Error('hash read failed');
+      }
+      const file = files.get(uri);
+      if (!file) {
+        throw new Error('file missing');
+      }
+      return file.bytes.subarray(offset, offset + length);
     },
   };
 
@@ -72,6 +87,7 @@ describe('intake copy service', () => {
         destination: 'file:///private/evidence/intake/20261220100000-art_1.png',
       },
     ]);
+    const expectedHash = sha256Hex(Uint8Array.from({ length: 2048 }, (_, index) => index % 251));
     expect(draft).toEqual({
       id: 'art_1',
       sourceType: 'screenshot_photo',
@@ -82,9 +98,11 @@ describe('intake copy service', () => {
       localUri: 'file:///private/evidence/intake/20261220100000-art_1.png',
       importedAt: '2026-12-20T10:00:00.000Z',
       status: 'ready',
+      sha256: expectedHash,
     });
-    expect(files.get('content://source/1')).toEqual({ size: 2048 });
-    expect(files.get(draft.localUri)).toEqual({ size: 2048 });
+    expect(files.get('content://source/1')?.size).toBe(2048);
+    expect(files.get(draft.localUri)?.size).toBe(2048);
+    expect(files.get(draft.localUri)?.bytes).toEqual(files.get('content://source/1')?.bytes);
   });
 
   it('rejects empty and oversized files before copying', async () => {
@@ -184,9 +202,45 @@ describe('intake copy service', () => {
     expect(removed).toContain('file:///private/evidence/intake/20261220100000-art_zero.png');
   });
 
+  it('cleans up and throws hash_failed when hashing fails', async () => {
+    const { fileSystem, files, removed } = makeFakeFileSystem({ readError: true });
+
+    await expect(
+      copyPickedFileToPrivateStorage({
+        file: { uri: 'content://source/1', fileName: 'shot.png', mimeType: 'image/png', sizeBytes: 2048 },
+        sourceType: 'screenshot_photo',
+        sourceMethod: 'gallery',
+        existingCount: 0,
+        now: '2026-12-20T10:00:00.000Z',
+        id: 'art_hashfail',
+        fileSystem,
+      }),
+    ).rejects.toMatchObject({ name: 'IntakeError', code: 'hash_failed' });
+    expect(removed).toContain('file:///private/evidence/intake/20261220100000-art_hashfail.png');
+    expect(files.has('file:///private/evidence/intake/20261220100000-art_hashfail.png')).toBe(false);
+  });
+
+  it('re-verifies a saved private copy on demand', async () => {
+    const { fileSystem, files } = makeFakeFileSystem();
+    const draft = await copyPickedFileToPrivateStorage({
+      file: { uri: 'content://source/1', fileName: 'shot.png', mimeType: 'image/png', sizeBytes: 2048 },
+      sourceType: 'screenshot_photo',
+      sourceMethod: 'gallery',
+      existingCount: 0,
+      now: '2026-12-20T10:00:00.000Z',
+      id: 'art_verify',
+      fileSystem,
+    });
+
+    await expect(recheckPrivateCopySha256(draft, fileSystem.readChunk)).resolves.toBe(true);
+    const stored = files.get(draft.localUri)!;
+    files.set(draft.localUri, { ...stored, bytes: Uint8Array.from(stored.bytes, (byte) => byte ^ 0xff) });
+    await expect(recheckPrivateCopySha256(draft, fileSystem.readChunk)).resolves.toBe(false);
+  });
+
   it('deletes a private copy when the user removes an item', () => {
     const { fileSystem, files, removed } = makeFakeFileSystem();
-    files.set('file:///private/evidence/intake/item.png', { size: 10 });
+    files.set('file:///private/evidence/intake/item.png', { size: 10, bytes: new Uint8Array(10) });
 
     deletePrivateCopy('file:///private/evidence/intake/item.png', fileSystem);
 

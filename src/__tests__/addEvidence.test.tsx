@@ -104,6 +104,7 @@ function makeDraft(id: string, fileName = 'screenshot.png'): ArtifactDraft {
     localUri: `file:///private/evidence/intake/${id}.png`,
     importedAt: '2026-12-20T10:00:00.000Z',
     status: 'ready',
+    sha256: id.padEnd(64, '0').slice(0, 64).replace(/[^0-9a-f]/g, 'a'),
   };
 }
 
@@ -297,6 +298,30 @@ describe('AddEvidenceScreen', () => {
     });
     expect(screen.getByTestId('intake-count')).toHaveTextContent('Saved files: 0 / 10');
     expect(useIntakeStore.getState().items).toHaveLength(0);
+  });
+
+  it('shows an honest notice when a file with the same digest is already saved', async () => {
+    const idA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    useIntakeStore.getState().addItem({ ...makeDraft('art_existing', 'existing.png'), sha256: idA });
+    const picked: PickedIntakeFile = {
+      uri: 'content://gallery/copy.png',
+      fileName: 'copy.png',
+      mimeType: 'image/png',
+      sizeBytes: 2048,
+    };
+    mockPickGallery.mockResolvedValueOnce(picked);
+    mockCopy.mockResolvedValueOnce({ ...makeDraft('art_copy', 'copy.png'), sha256: idA });
+
+    await renderScreen();
+    await fireEvent.press(screen.getByTestId('intake-choose-photo'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('intake-notice')).toHaveTextContent(
+        'This file is already saved, so a duplicate was not added.',
+      );
+    });
+    expect(useIntakeStore.getState().items).toHaveLength(1);
+    expect(mockDelete).toHaveBeenCalledWith('file:///private/evidence/intake/art_copy.png');
   });
 
   it('requires confirmation before removing a draft and private copy', async () => {

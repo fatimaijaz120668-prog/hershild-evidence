@@ -17,6 +17,7 @@ export type AddIntakeItemResult =
 export interface IntakeState {
   items: ArtifactDraft[];
   addItem: (draft: ArtifactDraft) => AddIntakeItemResult;
+  updateItem: (id: string, patch: Partial<ArtifactDraft>) => ArtifactDraft | null;
   removeItem: (id: string) => ArtifactDraft | null;
   findBySha256: (sha256: string) => ArtifactDraft | null;
   hydrate: (items: ArtifactDraft[]) => void;
@@ -49,6 +50,20 @@ export const useIntakeStore = create<IntakeState>((set, get) => ({
     }
     set({ items: [...currentItems, parsed.data] });
     return { ok: true, item: parsed.data };
+  },
+  updateItem: (id, patch) => {
+    const current = get().items.find((item) => item.id === id);
+    if (!current) {
+      return null;
+    }
+    const parsed = artifactDraftSchema.safeParse({ ...current, ...patch, id: current.id });
+    if (!parsed.success) {
+      return null;
+    }
+    set({
+      items: get().items.map((item) => (item.id === id ? parsed.data : item)),
+    });
+    return parsed.data;
   },
   removeItem: (id) => {
     const removed = get().items.find((item) => item.id === id) ?? null;

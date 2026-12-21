@@ -37,6 +37,8 @@ export const VAULT_SCHEMA_STATEMENTS: readonly string[] = [
     quality_reason TEXT,
     privacy_tier TEXT NOT NULL DEFAULT 'T1' CHECK (privacy_tier IN ('T0','T1','T2','T3','T4')),
     text_content TEXT,
+    description TEXT,
+    redaction_boxes TEXT,
     parser_summary TEXT,
     created_at TEXT NOT NULL,
     deleted_at TEXT

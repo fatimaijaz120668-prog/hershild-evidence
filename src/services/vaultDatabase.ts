@@ -68,6 +68,12 @@ export async function applyVaultSchema(database: VaultDatabase): Promise<void> {
   if (!artifactColumns.some((column) => column.name === 'parser_summary')) {
     await database.runAsync('ALTER TABLE artifacts ADD COLUMN parser_summary TEXT');
   }
+  if (!artifactColumns.some((column) => column.name === 'description')) {
+    await database.runAsync('ALTER TABLE artifacts ADD COLUMN description TEXT');
+  }
+  if (!artifactColumns.some((column) => column.name === 'redaction_boxes')) {
+    await database.runAsync('ALTER TABLE artifacts ADD COLUMN redaction_boxes TEXT');
+  }
   const caseColumns = await database.getAllAsync<{ name: string }>(
     'PRAGMA table_info(cases)',
   );

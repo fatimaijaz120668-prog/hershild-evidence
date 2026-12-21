@@ -26,6 +26,9 @@ interface ArtifactRow {
   sha256: string;
   status: string;
   deleted_at: string | null;
+  privacy_tier?: string | null;
+  description?: string | null;
+  redaction_boxes?: string | null;
   parser_summary?: string | null;
 }
 
@@ -99,8 +102,11 @@ function makeVaultDb() {
           imported_at: String(params[8]),
           sha256: String(params[9]),
           status: String(params[10]),
+          privacy_tier: (params[11] as string | null | undefined) ?? 'T1',
+          description: (params[12] as string | null | undefined) ?? null,
+          redaction_boxes: (params[13] as string | null | undefined) ?? null,
           deleted_at: null,
-          parser_summary: (params[12] as string | null | undefined) ?? null,
+          parser_summary: (params[15] as string | null | undefined) ?? null,
         };
         artifacts.set(row.id, row);
         return { changes: 1 };

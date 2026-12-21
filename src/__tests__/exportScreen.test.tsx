@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -38,6 +39,7 @@ jest.mock('../services/timelineService', () => ({
 
 jest.mock('../services/vaultService', () => ({
   getVaultStore: async () => null,
+  persistArtifactToVault: async () => true,
 }));
 
 function makeArtifact(index: number): ArtifactDraft {
@@ -207,6 +209,72 @@ describe('ExportScreen', () => {
     await fireEvent.press(screen.getByTestId('export-guard-toggle-art_1'));
     expect(screen.getByTestId('export-size-slots')).toHaveTextContent(/5 \/ 6$/);
     expect(screen.getByTestId('export-guard-warning-choice')).toBeOnTheScreen();
+  });
+
+  it('changes privacy tiers, requires explicit T4 confirmation, adds redaction boxes and saves descriptions', async () => {
+    useIntakeStore.getState().addItem(makeArtifact(1));
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      const confirm = buttons?.find((button) => button.style === 'destructive');
+      confirm?.onPress?.();
+    });
+
+    await render(
+      <GluestackUIProvider mode="light">
+        <ExportScreen />
+      </GluestackUIProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('privacy-item-art_1')).toBeOnTheScreen());
+    expect(screen.getByTestId('privacy-current-art_1')).toHaveTextContent('Privacy tier: T1');
+    expect(screen.getByTestId('privacy-description-art_1')).toHaveTextContent(
+      /^Hash \+ timestamp: SHA-256 and recorded date in the manifest\./,
+    );
+
+    await fireEvent.press(screen.getByTestId('privacy-tier-art_1-T0'));
+    await waitFor(() =>
+      expect(screen.getByTestId('privacy-current-art_1')).toHaveTextContent('Privacy tier: T0'),
+    );
+    expect(useIntakeStore.getState().items[0]?.privacyTier).toBe('T0');
+
+    await fireEvent.press(screen.getByTestId('privacy-tier-art_1-T4'));
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Include the full original?',
+      expect.stringContaining('T4 includes the complete file'),
+      expect.any(Array),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('privacy-current-art_1')).toHaveTextContent('Privacy tier: T4'),
+    );
+    expect(useIntakeStore.getState().items[0]?.privacyTier).toBe('T4');
+
+    await fireEvent.press(screen.getByTestId('privacy-tier-art_1-T2'));
+    await waitFor(() => expect(screen.getByTestId('privacy-redaction-art_1')).toBeOnTheScreen());
+    expect(screen.getByTestId('privacy-redaction-needed-art_1')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('privacy-add-box-art_1'));
+    await waitFor(() => expect(screen.getByTestId('privacy-preview-art_1')).toBeOnTheScreen());
+    expect(screen.getByTestId('privacy-box-overlay-art_1-0')).toBeOnTheScreen();
+    expect(useIntakeStore.getState().items[0]?.redactionBoxes).toEqual([
+      { x: 0.1, y: 0.1, width: 0.8, height: 0.2 },
+    ]);
+
+    await fireEvent.changeText(screen.getByTestId('privacy-box-art_1-0-x'), '25');
+    await waitFor(() =>
+      expect(useIntakeStore.getState().items[0]?.redactionBoxes?.[0]?.x).toBe(0.25),
+    );
+    await fireEvent.changeText(screen.getByTestId('privacy-box-art_1-0-width'), '150');
+    await waitFor(() =>
+      expect(useIntakeStore.getState().items[0]?.redactionBoxes?.[0]?.width).toBeCloseTo(0.75),
+    );
+
+    await fireEvent.changeText(
+      screen.getByTestId('privacy-item-description-art_1'),
+      'Screenshot of messages',
+    );
+    expect(useIntakeStore.getState().items[0]?.description).toBe('Screenshot of messages');
+    await fireEvent(screen.getByTestId('privacy-item-description-art_1'), 'blur');
+
+    await fireEvent.press(screen.getByTestId('privacy-remove-box-art_1-0'));
+    expect(useIntakeStore.getState().items[0]?.redactionBoxes).toEqual([]);
+    alertSpy.mockRestore();
   });
 
   it('handles share unavailable without removing the bundle', async () => {

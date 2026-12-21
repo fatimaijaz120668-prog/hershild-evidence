@@ -59,6 +59,39 @@ export interface AppStrings {
   shareSheetUnsupportedFiles: string;
   duplicateNotice: string;
   fingerprintPrefix: string;
+  homeOpenTimeline: string;
+  timelineTitle: string;
+  timelineIntro: string;
+  timelineEmpty: string;
+  timelineDatedHeading: string;
+  timelineUndatedHeading: string;
+  timelineSearchPlaceholder: string;
+  timelineSearchButton: string;
+  timelineFilterAll: string;
+  timelineManualHeading: string;
+  timelineManualTitleLabel: string;
+  timelineManualDescriptionLabel: string;
+  timelineManualDateLabel: string;
+  timelineManualDateHint: string;
+  timelineAddEvent: string;
+  timelineSaveEvent: string;
+  timelineCancel: string;
+  timelineEdit: string;
+  timelineDelete: string;
+  timelineDeleteConfirmTitle: string;
+  timelineDeleteConfirmBody: string;
+  timelineTagPlaceholder: string;
+  timelineTagAdd: string;
+  timelineTagRemoveLabel: string;
+  timelineManualBadge: string;
+  timelineInvalidTitle: string;
+  timelineInvalidDate: string;
+  timelineInvalidTag: string;
+  timelineEventAdded: string;
+  timelineEventUpdated: string;
+  timelineEventDeleted: string;
+  timelineLoadError: string;
+  timelineSessionNote: string;
   intakeErrors: Record<IntakeMessageCode, string>;
 }
 
@@ -117,6 +150,39 @@ export const strings: Record<Language, AppStrings> = {
       'Some shared files were skipped because their type is not supported here.',
     duplicateNotice: 'This file is already saved, so a duplicate was not added.',
     fingerprintPrefix: 'SHA-256',
+    homeOpenTimeline: 'Open timeline',
+    timelineTitle: 'Timeline',
+    timelineIntro: 'Review dated evidence, add manual events, tag items and search locally.',
+    timelineEmpty: 'No timeline items yet. Add evidence or create a manual event.',
+    timelineDatedHeading: 'Dated',
+    timelineUndatedHeading: 'Undated / needs date',
+    timelineSearchPlaceholder: 'Search file names, notes or tags',
+    timelineSearchButton: 'Search',
+    timelineFilterAll: 'All tags',
+    timelineManualHeading: 'Manual event',
+    timelineManualTitleLabel: 'Event title',
+    timelineManualDescriptionLabel: 'Description (optional)',
+    timelineManualDateLabel: 'Event date (YYYY-MM-DD, optional)',
+    timelineManualDateHint: 'Leave empty if the date is unknown.',
+    timelineAddEvent: 'Add manual event',
+    timelineSaveEvent: 'Save event',
+    timelineCancel: 'Cancel',
+    timelineEdit: 'Edit',
+    timelineDelete: 'Delete',
+    timelineDeleteConfirmTitle: 'Delete event?',
+    timelineDeleteConfirmBody: 'This removes the manual event \"{title}\".',
+    timelineTagPlaceholder: 'Add a tag',
+    timelineTagAdd: 'Add tag',
+    timelineTagRemoveLabel: 'Remove tag',
+    timelineManualBadge: 'Manual event',
+    timelineInvalidTitle: 'Enter a title of 120 characters or fewer.',
+    timelineInvalidDate: 'Use a real date in YYYY-MM-DD format or leave it empty.',
+    timelineInvalidTag: 'Enter a tag of 1 to 32 characters.',
+    timelineEventAdded: 'Manual event added.',
+    timelineEventUpdated: 'Manual event updated.',
+    timelineEventDeleted: 'Manual event deleted.',
+    timelineLoadError: 'The timeline could not be loaded. Try again.',
+    timelineSessionNote: 'Vault unavailable: timeline changes last only for this session.',
     intakeErrors: {
       permission_denied:
         'Permission was denied. Allow access in Android settings or choose another option.',
@@ -188,6 +254,39 @@ export const strings: Record<Language, AppStrings> = {
       'کچھ شیئر کردہ فائلیں چھوڑ دی گئیں کیونکہ یہ قسم یہاں سپورٹ نہیں کرتی۔',
     duplicateNotice: 'یہ فائل پہلے ہی محفوظ ہے، اس لیے دہری کاپی شامل نہیں کی گئی۔',
     fingerprintPrefix: 'SHA-256',
+    homeOpenTimeline: 'ٹائم لائن کھولیں',
+    timelineTitle: 'ٹائم لائن',
+    timelineIntro: 'تاریخ والے شواہد دیکھیں، دستی واقعہ شامل کریں، ٹیگ لگائیں اور مقامی تلاش کریں۔',
+    timelineEmpty: 'ابھی ٹائم لائن میں کچھ نہیں۔ ثبوت شامل کریں یا دستی واقعہ بنائیں۔',
+    timelineDatedHeading: 'تاریخ کے ساتھ',
+    timelineUndatedHeading: 'بغیر تاریخ / تاریخ درکار',
+    timelineSearchPlaceholder: 'فائل نام، نوٹ یا ٹیگ تلاش کریں',
+    timelineSearchButton: 'تلاش کریں',
+    timelineFilterAll: 'تمام ٹیگ',
+    timelineManualHeading: 'دستی واقعہ',
+    timelineManualTitleLabel: 'واقعہ کا عنوان',
+    timelineManualDescriptionLabel: 'تفصیل (اختیاری)',
+    timelineManualDateLabel: 'واقعہ کی تاریخ (YYYY-MM-DD، اختیاری)',
+    timelineManualDateHint: 'تاریخ معلوم نہ ہو تو خالی چھوڑ دیں۔',
+    timelineAddEvent: 'دستی واقعہ شامل کریں',
+    timelineSaveEvent: 'واقعہ محفوظ کریں',
+    timelineCancel: 'منسوخ کریں',
+    timelineEdit: 'ترمیم',
+    timelineDelete: 'حذف کریں',
+    timelineDeleteConfirmTitle: 'واقعہ حذف کریں؟',
+    timelineDeleteConfirmBody: 'یہ دستی واقعہ \"{title}\" کو حذف کر دے گا۔',
+    timelineTagPlaceholder: 'ٹیگ شامل کریں',
+    timelineTagAdd: 'ٹیگ لگائیں',
+    timelineTagRemoveLabel: 'ٹیگ ہٹائیں',
+    timelineManualBadge: 'دستی واقعہ',
+    timelineInvalidTitle: '120 حروف یا کم کا عنوان درج کریں۔',
+    timelineInvalidDate: 'YYYY-MM-DD میں درست تاریخ لکھیں یا خالی چھوڑ دیں۔',
+    timelineInvalidTag: '1 سے 32 حروف کا ٹیگ درج کریں۔',
+    timelineEventAdded: 'دستی واقعہ شامل ہو گیا۔',
+    timelineEventUpdated: 'دستی واقعہ اپ ڈیٹ ہو گیا۔',
+    timelineEventDeleted: 'دستی واقعہ حذف ہو گیا۔',
+    timelineLoadError: 'ٹائم لائن لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔',
+    timelineSessionNote: 'والٹ دستیاب نہیں: ٹائم لائن تبدیلیاں صرف اس سیشن تک رہیں گی۔',
     intakeErrors: {
       permission_denied:
         'اجازت سے انکار کیا گیا۔ اینڈرائیڈ سیٹنگز میں اجازت دیں یا دوسرا آپشن منتخب کریں۔',

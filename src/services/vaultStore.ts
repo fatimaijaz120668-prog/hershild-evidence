@@ -196,6 +196,11 @@ export class SqliteVaultStore implements VaultStore {
         value.importedAt,
       ],
     );
+    await this.db.runAsync('DELETE FROM artifact_fts WHERE artifact_id = ?', [value.id]);
+    await this.db.runAsync(
+      'INSERT INTO artifact_fts (artifact_id, file_name, text_content, tags) VALUES (?, ?, ?, ?)',
+      [value.id, value.fileName, '', ''],
+    );
     await this.appendAudit({
       action: 'hashed',
       entityId: value.id,
@@ -212,6 +217,7 @@ export class SqliteVaultStore implements VaultStore {
        WHERE id = ? AND deleted_at IS NULL`,
       [now, id],
     );
+    await this.db.runAsync('DELETE FROM artifact_fts WHERE artifact_id = ?', [id]);
     await this.appendAudit({
       action: 'deleted',
       entityId: id,

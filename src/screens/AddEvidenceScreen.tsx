@@ -32,6 +32,10 @@ import {
 import { formatBytes } from '../services/intakeGuards';
 import { shortFingerprint } from '../services/sha256';
 import {
+  deleteArtifactFromVault,
+  persistArtifactToVault,
+} from '../services/vaultService';
+import {
   shareIntentToIntakeSelection,
   sharedIntakeKey,
   type SharedIntakeEntry,
@@ -103,6 +107,7 @@ export function AddEvidenceScreen() {
           break;
         }
         added += 1;
+        void persistArtifactToVault(result.item);
       } catch (caught) {
         setError(errorMessageFor(caught));
         break;
@@ -190,6 +195,7 @@ export function AddEvidenceScreen() {
     const removed = removeItem(item.id);
     if (removed) {
       deletePrivateCopy(removed.localUri);
+      void deleteArtifactFromVault(removed.id);
       setNotice(null);
     }
   };

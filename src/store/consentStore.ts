@@ -16,6 +16,7 @@ export interface ConsentState {
   setNotLegalAdvice: (accepted: boolean) => void;
   setNotPolice: (accepted: boolean) => void;
   acceptConsent: (now?: string) => ConsentRecord | null;
+  hydrateFromVault: (record: ConsentRecord | null) => void;
   reset: () => void;
 }
 
@@ -45,6 +46,23 @@ export const useConsentStore = create<ConsentState>((set, get) => ({
     }
     set({ consent: parsed.data });
     return parsed.data;
+  },
+  hydrateFromVault: (record) => {
+    if (!record) {
+      set(initialState);
+      return;
+    }
+    const parsed = consentRecordSchema.safeParse(record);
+    if (!parsed.success) {
+      set(initialState);
+      return;
+    }
+    set({
+      language: parsed.data.language,
+      notLegalAdvice: parsed.data.notLegalAdvice,
+      notPolice: parsed.data.notPolice,
+      consent: parsed.data,
+    });
   },
   reset: () => set(initialState),
 }));

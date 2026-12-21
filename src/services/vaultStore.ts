@@ -1,0 +1,280 @@
+import { consentRecordSchema, type ConsentRecord } from '../schemas/consent';
+import { artifactDraftSchema, type ArtifactDraft } from '../schemas/intake';
+import type { VaultDatabase } from './vaultDatabase';
+import { VaultError } from './vaultDatabase';
+import { DEFAULT_CASE_ID } from './vaultSchema';
+
+export type VaultAuditAction =
+  | 'captured'
+  | 'imported'
+  | 'hashed'
+  | 'exported'
+  | 'shared'
+  | 'deleted'
+  | 'withdrawn'
+  | 'consent_saved'
+  | 'consent_cleared';
+
+export interface VaultAuditEntry {
+  id: string;
+  action: VaultAuditAction;
+  entityId: string | null;
+  at: string;
+  detail: string | null;
+}
+
+export interface VaultStore {
+  loadConsent(): Promise<ConsentRecord | null>;
+  saveConsent(record: ConsentRecord): Promise<void>;
+  clearConsent(): Promise<void>;
+  listArtifacts(): Promise<ArtifactDraft[]>;
+  saveArtifact(draft: ArtifactDraft): Promise<void>;
+  deleteArtifact(id: string): Promise<void>;
+  findArtifactBySha256(sha256: string): Promise<ArtifactDraft | null>;
+  appendAudit(entry: {
+    action: VaultAuditAction;
+    entityId?: string | null;
+    at?: string;
+    detail?: string | null;
+  }): Promise<void>;
+  listAudit(): Promise<VaultAuditEntry[]>;
+  clearAll(): Promise<void>;
+}
+
+interface ConsentRow {
+  version: string;
+  accepted_at: string;
+  language: string;
+  not_legal_advice: number;
+  not_police: number;
+}
+
+interface ArtifactRow {
+  id: string;
+  source_type: string;
+  source_method: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  local_uri: string;
+  imported_at: string;
+  sha256: string;
+  status: string;
+}
+
+interface AuditRow {
+  id: string;
+  action: string;
+  entity_id: string | null;
+  at: string;
+  detail: string | null;
+}
+
+let auditCounter = 0;
+
+function createAuditId(now: number): string {
+  auditCounter += 1;
+  return `aud_${now.toString(36)}_${auditCounter.toString(36)}_${Math.random()
+    .toString(36)
+    .slice(2, 6)}`;
+}
+
+function rowToDraft(row: ArtifactRow): ArtifactDraft | null {
+  const parsed = artifactDraftSchema.safeParse({
+    id: row.id,
+    sourceType: row.source_type,
+    sourceMethod: row.source_method,
+    fileName: row.file_name,
+    mimeType: row.mime_type,
+    sizeBytes: row.size_bytes,
+    localUri: row.local_uri,
+    importedAt: row.imported_at,
+    status: row.status === 'failed' ? 'failed' : 'ready',
+    sha256: row.sha256,
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+export class SqliteVaultStore implements VaultStore {
+  constructor(private readonly db: VaultDatabase) {}
+
+  private async ensureDefaultCase(): Promise<void> {
+    const now = new Date().toISOString();
+    await this.db.runAsync(
+      `INSERT OR IGNORE INTO cases (id, name, statement, created_at, updated_at)
+       VALUES (?, ?, '', ?, ?)`,
+      [DEFAULT_CASE_ID, 'My case', now, now],
+    );
+  }
+
+  async loadConsent(): Promise<ConsentRecord | null> {
+    const row = await this.db.getFirstAsync<ConsentRow>(
+      `SELECT version, accepted_at, language, not_legal_advice, not_police
+       FROM consent WHERE id = 1`,
+    );
+    if (!row) {
+      return null;
+    }
+    const parsed = consentRecordSchema.safeParse({
+      version: row.version,
+      acceptedAt: row.accepted_at,
+      language: row.language,
+      notLegalAdvice: row.not_legal_advice === 1,
+      notPolice: row.not_police === 1,
+    });
+    return parsed.success ? parsed.data : null;
+  }
+
+  async saveConsent(record: ConsentRecord): Promise<void> {
+    const parsed = consentRecordSchema.safeParse(record);
+    if (!parsed.success) {
+      throw new VaultError('validation_failed', 'The consent record is not valid.');
+    }
+    const value = parsed.data;
+    await this.db.runAsync(
+      `INSERT OR REPLACE INTO consent
+       (id, version, accepted_at, language, not_legal_advice, not_police)
+       VALUES (1, ?, ?, ?, 1, 1)`,
+      [value.version, value.acceptedAt, value.language],
+    );
+    await this.appendAudit({
+      action: 'consent_saved',
+      entityId: null,
+      at: value.acceptedAt,
+      detail: null,
+    });
+  }
+
+  async clearConsent(): Promise<void> {
+    await this.db.runAsync('DELETE FROM consent WHERE id = 1');
+    await this.appendAudit({ action: 'consent_cleared', detail: null });
+  }
+
+  async listArtifacts(): Promise<ArtifactDraft[]> {
+    const rows = await this.db.getAllAsync<ArtifactRow>(
+      `SELECT id, source_type, source_method, file_name, mime_type,
+              size_bytes, local_uri, imported_at, sha256, status
+       FROM artifacts
+       WHERE deleted_at IS NULL
+       ORDER BY imported_at ASC, id ASC`,
+    );
+    const drafts: ArtifactDraft[] = [];
+    for (const row of rows) {
+      const draft = rowToDraft(row);
+      if (draft) {
+        drafts.push(draft);
+      }
+    }
+    return drafts;
+  }
+
+  async saveArtifact(draft: ArtifactDraft): Promise<void> {
+    const parsed = artifactDraftSchema.safeParse(draft);
+    if (!parsed.success) {
+      throw new VaultError('validation_failed', 'The artifact draft is not valid.');
+    }
+    const value = parsed.data;
+    await this.ensureDefaultCase();
+    await this.db.runAsync(
+      `INSERT OR REPLACE INTO artifacts (
+         id, case_id, source_type, source_method, file_name, mime_type,
+         size_bytes, local_uri, imported_at, sha256, status, privacy_tier,
+         created_at, deleted_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'T1', ?, NULL)`,
+      [
+        value.id,
+        DEFAULT_CASE_ID,
+        value.sourceType,
+        value.sourceMethod,
+        value.fileName,
+        value.mimeType,
+        value.sizeBytes,
+        value.localUri,
+        value.importedAt,
+        value.sha256,
+        value.status,
+        value.importedAt,
+      ],
+    );
+    await this.appendAudit({
+      action: 'hashed',
+      entityId: value.id,
+      at: value.importedAt,
+      detail: null,
+    });
+  }
+
+  async deleteArtifact(id: string): Promise<void> {
+    const now = new Date().toISOString();
+    await this.db.runAsync(
+      `UPDATE artifacts
+       SET status = 'deleted', deleted_at = ?
+       WHERE id = ? AND deleted_at IS NULL`,
+      [now, id],
+    );
+    await this.appendAudit({
+      action: 'deleted',
+      entityId: id,
+      at: now,
+      detail: null,
+    });
+  }
+
+  async findArtifactBySha256(sha256: string): Promise<ArtifactDraft | null> {
+    const row = await this.db.getFirstAsync<ArtifactRow>(
+      `SELECT id, source_type, source_method, file_name, mime_type,
+              size_bytes, local_uri, imported_at, sha256, status
+       FROM artifacts
+       WHERE sha256 = ? AND deleted_at IS NULL
+       LIMIT 1`,
+      [sha256],
+    );
+    return row ? rowToDraft(row) : null;
+  }
+
+  async appendAudit(entry: {
+    action: VaultAuditAction;
+    entityId?: string | null;
+    at?: string;
+    detail?: string | null;
+  }): Promise<void> {
+    const nowDate = new Date();
+    await this.db.runAsync(
+      `INSERT INTO audit_log (id, action, entity_id, at, detail)
+       VALUES (?, ?, ?, ?, ?)`,
+      [
+        createAuditId(nowDate.getTime()),
+        entry.action,
+        entry.entityId ?? null,
+        entry.at ?? nowDate.toISOString(),
+        entry.detail ?? null,
+      ],
+    );
+  }
+
+  async listAudit(): Promise<VaultAuditEntry[]> {
+    const rows = await this.db.getAllAsync<AuditRow>(
+      `SELECT id, action, entity_id, at, detail
+       FROM audit_log ORDER BY at ASC, id ASC`,
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      action: row.action as VaultAuditAction,
+      entityId: row.entity_id,
+      at: row.at,
+      detail: row.detail,
+    }));
+  }
+
+  async clearAll(): Promise<void> {
+    await this.db.execAsync('DELETE FROM artifact_tags');
+    await this.db.execAsync('DELETE FROM tags');
+    await this.db.execAsync('DELETE FROM artifact_fts');
+    await this.db.execAsync('DELETE FROM timeline_events');
+    await this.db.execAsync('DELETE FROM artifacts');
+    await this.db.execAsync('DELETE FROM audit_log');
+    await this.db.execAsync('DELETE FROM consent');
+    await this.db.execAsync('DELETE FROM cases');
+    await this.ensureDefaultCase();
+  }
+}

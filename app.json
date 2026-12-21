@@ -48,7 +48,16 @@
             "application/pdf"
           ]
         }
-      ]
+      ],
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": true,
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-asset"
     ]
   }
 }

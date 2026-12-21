@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { createDefaultCaseRecord, type CaseRecord } from '../schemas/case';
 import type { ConsentRecord } from '../schemas/consent';
 import type { ArtifactDraft } from '../schemas/intake';
 import type { VaultDatabase } from '../services/vaultDatabase';
@@ -28,6 +29,15 @@ interface ArtifactRow {
   parser_summary?: string | null;
 }
 
+interface CaseRow {
+  id: string;
+  name: string;
+  statement: string;
+  form_data: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 interface AuditRow {
   id: string;
   action: string;
@@ -39,6 +49,7 @@ interface AuditRow {
 function makeVaultDb() {
   let consent: ConsentRow | null = null;
   const artifacts = new Map<string, ArtifactRow>();
+  const cases = new Map<string, CaseRow>();
   let audit: AuditRow[] = [];
 
   const db: VaultDatabase = {
@@ -49,6 +60,17 @@ function makeVaultDb() {
     },
     runAsync: async (sql, params = []) => {
       if (sql.includes('INSERT OR IGNORE INTO cases')) {
+        return { changes: 1 };
+      }
+      if (sql.includes('INSERT INTO cases') && sql.includes('ON CONFLICT(id)')) {
+        cases.set(String(params[0]), {
+          id: String(params[0]),
+          name: String(params[1]),
+          statement: String(params[2]),
+          form_data: (params[3] as string | null) ?? null,
+          created_at: String(params[4]),
+          updated_at: String(params[5]),
+        });
         return { changes: 1 };
       }
       if (sql.includes('INSERT OR REPLACE INTO consent')) {
@@ -116,6 +138,9 @@ function makeVaultDb() {
     getFirstAsync: async <T>(sql: string, params = []) => {
       if (sql.includes('FROM consent')) {
         return consent as T | null;
+      }
+      if (sql.includes('FROM cases')) {
+        return (cases.get(String(params[0])) ?? null) as T | null;
       }
       if (sql.includes('FROM artifacts') && sql.includes('sha256 = ?')) {
         const hash = String(params[0]);
@@ -219,6 +244,29 @@ describe('encrypted vault store', () => {
 
     expect(await store.listArtifacts()).toEqual([withSummary]);
     expect(await store.findArtifactBySha256(withSummary.sha256)).toEqual(withSummary);
+  });
+
+  it('round-trips the structured case draft in the cases table', async () => {
+    const fake = makeVaultDb();
+    const store = new SqliteVaultStore(fake.db);
+    const record: CaseRecord = {
+      ...createDefaultCaseRecord('2026-12-20T10:00:00.000Z'),
+      name: 'Harassment on Instagram',
+      statement: 'Draft statement',
+      answers: {
+        whoContacted: 'A classmate',
+        platform: 'Instagram',
+        whenStarted: 'Last week',
+        whatWasSaid: 'Repeated abusive messages',
+        whatTheyWant: 'The messages to stop',
+        whatSaved: 'Screenshots and one chat export',
+      },
+      updatedAt: '2026-12-21T11:00:00.000Z',
+    };
+
+    await store.saveCase(record);
+
+    expect(await store.loadCase()).toEqual(record);
   });
 
   it('clears every table for delete-all', async () => {

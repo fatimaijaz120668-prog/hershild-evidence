@@ -203,4 +203,6 @@ context engine. The app follows the four codebase-guidance documents
 
 - **Step 13:** all seven capture paths are live: screenshot/photo, chat export, link/profile text record, audio import, video import, PDF document and manual note (audio/video use the file picker only; microphone recording stays off). New files are saved into private storage with SHA-256 under the same 10 × 10 MB guardrails. Each item gets an honest low/medium/high quality label with a plain reason (not a truth score), and extracted chat/PDF/manual text is written to `artifact_fts.text_content` so search matches file content. New labels exist in English and Urdu with RTL text and 48dp targets.
 
+- **Step 14:** optional OpenTimestamps anchor on the Export screen (off by default). When turned on, only the SHA-256 digest of `complaint-bundle.zip` is sent over HTTPS to a public OpenTimestamps calendar (no file content, no account, no payment). The returned proof and `anchor.json` metadata are saved beside the bundle; offline, timeout, HTTP error and empty proof are reported honestly as "not created" and never fail the export.
+
 Evaluation and final documentation are built in the last proposal step.

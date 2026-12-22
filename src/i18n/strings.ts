@@ -162,6 +162,15 @@ export interface AppStrings {
   privacyKeyExpiresPrefix: string;
   privacyKeyBase64Prefix: string;
   privacyKeyLocalNote: string;
+  otsHeading: string;
+  otsOptInLabel: string;
+  otsOptInHint: string;
+  otsCreatedStatus: string;
+  otsNotCreatedStatus: string;
+  otsDigestPrefix: string;
+  otsProofSavedPrefix: string;
+  otsReasons: Record<string, string>;
+  otsReasonUnknown: string;
   exportShare: string;
   exportSharedNotice: string;
   exportShareUnavailable: string;
@@ -434,6 +443,23 @@ export const strings: Record<Language, AppStrings> = {
     privacyKeyBase64Prefix: 'Key',
     privacyKeyLocalNote:
       'These keys stay only in this export result. Copy or share a key separately from the bundle before it expires.',
+    otsHeading: 'Optional timestamp proof (OpenTimestamps)',
+    otsOptInLabel: 'Also request an OpenTimestamps anchor for this bundle',
+    otsOptInHint:
+      'Off by default. When you turn this on, only the SHA-256 digest of complaint-bundle.zip is sent over HTTPS to a public OpenTimestamps calendar. No file content, no account and no payment. Without internet or if the calendar is unreachable, the anchor is marked not created.',
+    otsCreatedStatus: 'Timestamp proof created and saved beside the bundle.',
+    otsNotCreatedStatus: 'Timestamp proof was not created.',
+    otsDigestPrefix: 'Digest sent',
+    otsProofSavedPrefix: 'Proof file',
+    otsReasons: {
+      'opt-in-required': 'You did not turn on the optional anchor.',
+      'invalid-digest': 'The bundle digest was not valid, so nothing was sent.',
+      offline: 'No internet connection. Nothing was sent and the anchor was not created.',
+      unreachable: 'The timestamp calendar could not be reached in time. Nothing was changed.',
+      'http-error': 'The timestamp calendar returned an error. The anchor was not created.',
+      'empty-proof': 'The timestamp calendar returned an empty proof, so the anchor was not created.',
+    },
+    otsReasonUnknown: 'The timestamp anchor could not be created.',
     exportShare: 'Share bundle',
     exportSharedNotice: 'Share sheet opened. The bundle stays saved on this phone.',
     exportShareUnavailable: 'Sharing is not available in this build. The bundle is still saved on this phone.',
@@ -742,6 +768,23 @@ export const strings: Record<Language, AppStrings> = {
     privacyKeyBase64Prefix: 'چابی',
     privacyKeyLocalNote:
       'یہ چابیاں صرف اسی ایکسپورٹ نتیجے میں رہتی ہیں۔ میعاد ختم ہونے سے پہلے چابی بنڈل سے الگ کاپی یا شیئر کریں۔',
+    otsHeading: 'اختیاری ٹائم اسٹیمپ ثبوت (OpenTimestamps)',
+    otsOptInLabel: 'اس بنڈل کے لیے OpenTimestamps اینکر بھی درخواست کریں',
+    otsOptInHint:
+      'پہلے سے بند ہے۔ جب آپ اسے آن کریں گے تو صرف complaint-bundle.zip کا SHA-256 ڈائجسٹ HTTPS کے ذریعے عوامی OpenTimestamps کیلنڈر کو بھیجا جائے گا۔ کوئی فائل مواد، اکاؤنٹ یا ادائیگی نہیں۔ انٹرنیٹ نہ ہو یا کیلنڈر نہ ملے تو اینکر کو “نہیں بنا” لکھا جائے گا۔',
+    otsCreatedStatus: 'ٹائم اسٹیمپ ثبوت بن گیا اور بنڈل کے ساتھ محفوظ ہو گیا۔',
+    otsNotCreatedStatus: 'ٹائم اسٹیمپ ثبوت نہیں بنا۔',
+    otsDigestPrefix: 'بھیجا گیا ڈائجسٹ',
+    otsProofSavedPrefix: 'ثبوت فائل',
+    otsReasons: {
+      'opt-in-required': 'آپ نے اختیاری اینکر آن نہیں کیا۔',
+      'invalid-digest': 'بنڈل ڈائجسٹ درست نہیں تھا، اس لیے کچھ نہیں بھیجا گیا۔',
+      offline: 'انٹرنیٹ کنکشن نہیں۔ کچھ نہیں بھیجا گیا اور اینکر نہیں بنا۔',
+      unreachable: 'ٹائم اسٹیمپ کیلنڈر وقت پر نہیں ملا۔ کچھ تبدیل نہیں ہوا۔',
+      'http-error': 'ٹائم اسٹیمپ کیلنڈر نے غلطی دی۔ اینکر نہیں بنا۔',
+      'empty-proof': 'ٹائم اسٹیمپ کیلنڈر نے خالی ثبوت دیا، اس لیے اینکر نہیں بنا۔',
+    },
+    otsReasonUnknown: 'ٹائم اسٹیمپ اینکر نہیں بن سکا۔',
     exportShare: 'بنڈل شیئر کریں',
     exportSharedNotice: 'شیئر شیٹ کھل گئی۔ بنڈل اس فون پر محفوظ رہتا ہے۔',
     exportShareUnavailable: 'اس بلڈ میں شیئرنگ دستیاب نہیں۔ بنڈل پھر بھی اس فون پر محفوظ ہے۔',

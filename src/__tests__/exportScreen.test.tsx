@@ -19,6 +19,27 @@ const mockShareBundleFile = jest.fn<() => Promise<{ status: 'shared' | 'unavaila
 const mockLoadCaseIntoStore = jest.fn<
   () => Promise<{ record: ReturnType<typeof createDefaultCaseRecord>; vaultAvailable: boolean }>
 >();
+const mockRequestOtsAnchor = jest.fn<
+  (input: { digestHex: string; optedIn: boolean; now?: string }) => Promise<
+    | {
+        status: 'created';
+        digestHex: string;
+        calendarUrl: string;
+        createdAt: string;
+        proofSizeBytes: number;
+        proofBase64: string;
+      }
+    | {
+        status: 'not-created';
+        digestHex: string;
+        calendarUrl: string;
+        reason: 'offline' | 'unreachable';
+      }
+  >
+>();
+const mockWriteOtsProofBesideBundle = jest.fn<
+  (input: { bundleUri: string; digestHex: string }) => Promise<{ proofUri: string; metadataUri: string }>
+>();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
@@ -40,6 +61,13 @@ jest.mock('../services/timelineService', () => ({
 jest.mock('../services/vaultService', () => ({
   getVaultStore: async () => null,
   persistArtifactToVault: async () => true,
+}));
+
+jest.mock('../services/otsService', () => ({
+  requestOtsAnchor: (input: { digestHex: string; optedIn: boolean; now?: string }) =>
+    mockRequestOtsAnchor(input),
+  writeOtsProofBesideBundle: (input: { bundleUri: string; digestHex: string }) =>
+    mockWriteOtsProofBesideBundle(input),
 }));
 
 function makeArtifact(index: number): ArtifactDraft {
@@ -133,6 +161,8 @@ describe('ExportScreen', () => {
     useCaseStore.getState().reset();
     mockCreateComplaintBundle.mockReset();
     mockShareBundleFile.mockReset();
+    mockRequestOtsAnchor.mockReset();
+    mockWriteOtsProofBesideBundle.mockReset();
     mockLoadCaseIntoStore.mockReset();
     mockLoadCaseIntoStore.mockImplementation(async () => ({
       record: useCaseStore.getState().caseRecord,
@@ -275,6 +305,75 @@ describe('ExportScreen', () => {
     await fireEvent.press(screen.getByTestId('privacy-remove-box-art_1-0'));
     expect(useIntakeStore.getState().items[0]?.redactionBoxes).toEqual([]);
     alertSpy.mockRestore();
+  });
+
+  it('leaves the optional timestamp anchor off by default', async () => {
+    await render(
+      <GluestackUIProvider mode="light">
+        <ExportScreen />
+      </GluestackUIProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('export-ots-toggle')).toBeOnTheScreen());
+    expect(screen.getByTestId('export-ots-toggle')).toHaveTextContent(/^☐ /);
+    await fireEvent.press(screen.getByTestId('export-generate'));
+    await waitFor(() => expect(screen.getByTestId('export-result')).toBeOnTheScreen());
+    expect(mockRequestOtsAnchor).not.toHaveBeenCalled();
+  });
+
+  it('shows timestamp proof status after opt-in and handles offline failure honestly', async () => {
+    mockRequestOtsAnchor.mockResolvedValueOnce({
+      status: 'created',
+      digestHex: 'a'.repeat(64),
+      calendarUrl: 'https://a.pool.opentimestamps.org',
+      createdAt: '2026-12-21T12:00:00.000Z',
+      proofSizeBytes: 4,
+      proofBase64: 'AQIDBA==',
+    });
+    mockWriteOtsProofBesideBundle.mockResolvedValueOnce({
+      proofUri: 'file:///private/exports/bundle/complaint-bundle.zip.ots',
+      metadataUri: 'file:///private/exports/bundle/complaint-bundle.zip.anchor.json',
+    });
+
+    await render(
+      <GluestackUIProvider mode="light">
+        <ExportScreen />
+      </GluestackUIProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('export-ots-toggle')).toBeOnTheScreen());
+    await fireEvent.press(screen.getByTestId('export-ots-toggle'));
+    expect(screen.getByTestId('export-ots-toggle')).toHaveTextContent(/^☑ /);
+    await fireEvent.press(screen.getByTestId('export-generate'));
+
+    await waitFor(() => expect(mockRequestOtsAnchor).toHaveBeenCalledTimes(1));
+    expect(mockRequestOtsAnchor).toHaveBeenCalledWith({
+      digestHex: expect.stringMatching(/^[0-9a-f]{64}$/),
+      optedIn: true,
+      now: '2026-12-21T12:00:00.000Z',
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('export-ots-status-text')).toHaveTextContent(
+        'Timestamp proof created and saved beside the bundle.',
+      ),
+    );
+    expect(screen.getByTestId('export-ots-proof')).toHaveTextContent(
+      /complaint-bundle\.zip\.ots$/, 
+    );
+
+    mockRequestOtsAnchor.mockResolvedValueOnce({
+      status: 'not-created',
+      digestHex: 'b'.repeat(64),
+      calendarUrl: 'https://a.pool.opentimestamps.org',
+      reason: 'offline',
+    });
+    await fireEvent.press(screen.getByTestId('export-generate'));
+    await waitFor(() =>
+      expect(screen.getByTestId('export-ots-reason')).toHaveTextContent(
+        'No internet connection. Nothing was sent and the anchor was not created.',
+      ),
+    );
+    expect(screen.getByTestId('export-ots-status-text')).toHaveTextContent(
+      'Timestamp proof was not created.',
+    );
   });
 
   it('handles share unavailable without removing the bundle', async () => {

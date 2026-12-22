@@ -29,6 +29,13 @@ import {
   evaluateSizeGuard,
   isEvidenceContentTier,
 } from '../services/sizeGuard';
+import { base64ToBytes } from '../services/base64';
+import {
+  requestOtsAnchor,
+  writeOtsProofBesideBundle,
+  type OtsAnchorResult,
+} from '../services/otsService';
+import { sha256Hex } from '../services/sha256';
 import { persistArtifactToVault } from '../services/vaultService';
 import { SessionTimelineStore } from '../services/sessionTimelineStore';
 import { getTimelineStore } from '../services/timelineService';
@@ -54,6 +61,11 @@ export function ExportScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [meta, setMeta] = useState<ExportBundleMeta | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
+  const [anchorOptIn, setAnchorOptIn] = useState(false);
+  const [anchor, setAnchor] = useState<{
+    result: OtsAnchorResult;
+    proofUri?: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -187,6 +199,7 @@ export function ExportScreen() {
     setBusy(true);
     setError(null);
     setNotice(null);
+    setAnchor(null);
     try {
       const created = await createComplaintBundle({
         caseRecord: useCaseStore.getState().caseRecord,
@@ -204,6 +217,30 @@ export function ExportScreen() {
       });
       setMeta(created);
       setNotice(t.exportReadyTitle);
+      if (anchorOptIn) {
+        const digestHex = sha256Hex(created.bundle.zipBytes);
+        const anchorResult = await requestOtsAnchor({
+          digestHex,
+          optedIn: true,
+          now: created.generatedAt,
+        });
+        if (anchorResult.status === 'created') {
+          try {
+            const files = await writeOtsProofBesideBundle({
+              bundleUri: created.uri,
+              digestHex,
+              calendarUrl: anchorResult.calendarUrl,
+              createdAt: anchorResult.createdAt,
+              proofBytes: base64ToBytes(anchorResult.proofBase64),
+            });
+            setAnchor({ result: anchorResult, proofUri: files.proofUri });
+          } catch {
+            setAnchor({ result: anchorResult });
+          }
+        } else {
+          setAnchor({ result: anchorResult });
+        }
+      }
     } catch {
       setError(t.exportError);
     } finally {
@@ -314,6 +351,58 @@ export function ExportScreen() {
         >
           <ButtonText>{busy ? t.exportGenerating : t.exportGenerate}</ButtonText>
         </Button>
+      </Card>
+
+      <Card testID="export-ots-card" className="gap-2 border-border bg-card p-3">
+        <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
+          {t.otsHeading}
+        </Text>
+        <Text size="xs" className="text-muted-foreground" style={isUrdu ? styles.urduBody : undefined}>
+          {t.otsOptInHint}
+        </Text>
+        <Button
+          testID="export-ots-toggle"
+          variant={anchorOptIn ? 'default' : 'outline'}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: anchorOptIn }}
+          accessibilityLabel={t.otsOptInLabel}
+          isDisabled={busy}
+          disabled={busy}
+          onPress={() => {
+            setAnchorOptIn((value) => !value);
+            setAnchor(null);
+          }}
+          style={styles.action}
+        >
+          <ButtonText>{`${anchorOptIn ? '☑' : '☐'} ${t.otsOptInLabel}`}</ButtonText>
+        </Button>
+        {anchor ? (
+          <Box testID="export-ots-status" className="gap-1 rounded-lg border border-border p-2">
+            <Text
+              testID="export-ots-status-text"
+              size="xs"
+              bold
+              className={anchor.result.status === 'created' ? 'text-success' : 'text-warning'}
+            >
+              {anchor.result.status === 'created'
+                ? t.otsCreatedStatus
+                : t.otsNotCreatedStatus}
+            </Text>
+            {anchor.result.status === 'not-created' ? (
+              <Text testID="export-ots-reason" size="xs" className="text-warning">
+                {t.otsReasons[anchor.result.reason] ?? t.otsReasonUnknown}
+              </Text>
+            ) : null}
+            <Text testID="export-ots-digest" size="xs" className="text-muted-foreground">
+              {`${t.otsDigestPrefix}: ${anchor.result.digestHex.slice(0, 16)}…`}
+            </Text>
+            {anchor.proofUri ? (
+              <Text testID="export-ots-proof" size="xs" className="text-muted-foreground">
+                {`${t.otsProofSavedPrefix}: ${anchor.proofUri}`}
+              </Text>
+            ) : null}
+          </Box>
+        ) : null}
       </Card>
 
       {items.length > 0 ? (

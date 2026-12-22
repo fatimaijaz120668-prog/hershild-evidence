@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { HelplineStrip } from '../components/HelplineStrip';
 import { Box } from '../components/ui/box';
@@ -13,6 +13,7 @@ import { strings } from '../i18n/strings';
 import { MAX_INTAKE_FILES, type IntakeSourceType } from '../schemas/intake';
 import { formatBytes } from '../services/intakeGuards';
 import { formatParserInsight } from '../services/parserInsight';
+import { seedDemoData } from '../services/demoSeed';
 import { shortFingerprint } from '../services/sha256';
 import { useConsentStore } from '../store/consentStore';
 import { useIntakeStore } from '../store/intakeStore';
@@ -165,6 +166,28 @@ export function HomeScreen() {
           style={styles.cta}
         >
           <ButtonText>{t.homeOpenPrivacy}</ButtonText>
+        </Button>
+        <Button
+          testID="home-load-demo"
+          variant="ghost"
+          accessibilityLabel={t.homeLoadDemo}
+          onPress={() => {
+            Alert.alert(t.homeDemoConfirmTitle, t.homeDemoConfirmBody, [
+              { text: t.cancel, style: 'cancel' },
+              {
+                text: t.homeLoadDemo,
+                onPress: () => {
+                  void (async () => {
+                    await seedDemoData();
+                    Alert.alert(t.homeDemoDoneTitle, t.homeDemoDoneBody);
+                  })();
+                },
+              },
+            ]);
+          }}
+          style={styles.cta}
+        >
+          <ButtonText>{t.homeLoadDemo}</ButtonText>
         </Button>
       </Card>
 

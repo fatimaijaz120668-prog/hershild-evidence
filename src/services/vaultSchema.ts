@@ -1,5 +1,5 @@
 export const DEFAULT_CASE_ID = 'case_default';
-export const VAULT_SCHEMA_VERSION = 1;
+export const VAULT_SCHEMA_VERSION = 2;
 
 export const VAULT_SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS consent (
@@ -74,6 +74,16 @@ export const VAULT_SCHEMA_STATEMENTS: readonly string[] = [
   )`,
   `CREATE VIRTUAL TABLE IF NOT EXISTS artifact_fts USING fts5(
     artifact_id UNINDEXED, file_name, text_content, tags
+  )`,
+  `CREATE TABLE IF NOT EXISTS duplicate_links (
+    id TEXT PRIMARY KEY,
+    artifact_id TEXT NOT NULL REFERENCES artifacts(id),
+    file_name TEXT NOT NULL,
+    source_type TEXT NOT NULL,
+    source_method TEXT NOT NULL,
+    sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+    imported_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
   )`,
 ];
 

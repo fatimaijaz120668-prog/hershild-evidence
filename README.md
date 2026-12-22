@@ -199,4 +199,6 @@ context engine. The app follows the four codebase-guidance documents
   with a 7-day key shown separately, and a description field for the evidence
   index.
 
-Safety/deletion controls and evaluation are built in later proposal steps.
+- **Step 12:** real `/privacy` screen with offline safety cards (emergency, counselling and reporting roles for 15, 1122, 1043, 0800-39393 and 1799, no safety guarantee wording), permanent single-item delete (private file, DB row, FTS, tags, timeline links, duplicate links and a content-free audit tombstone), case/statement delete, withdraw-and-delete-all (clears files, exports, vault, Keystore key, consent and memory stores, returns to onboarding), readable local action log, and persistent duplicate linking across restarts.
+
+Evaluation and final documentation are built in the last proposal step.

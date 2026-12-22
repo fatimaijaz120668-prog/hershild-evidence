@@ -64,6 +64,42 @@ export interface AppStrings {
   homeOpenTimeline: string;
   homeOpenCase: string;
   homeOpenExport: string;
+  homeOpenPrivacy: string;
+  safetyHeading: string;
+  safetyIntro: string;
+  safetyRoleEmergency: string;
+  safetyRoleCounselling: string;
+  safetyRoleReporting: string;
+  safetyDisclaimer: string;
+  safetyHelplineLabels: Record<string, string>;
+  privacyTitle: string;
+  privacyIntro: string;
+  privacySafetyHeading: string;
+  privacyDeleteHeading: string;
+  privacyDeleteItem: string;
+  privacyDeleteItemConfirmTitle: string;
+  privacyDeleteItemConfirmBody: string;
+  privacyDeleteConfirmButton: string;
+  privacyDeleteCase: string;
+  privacyDeleteCaseConfirmTitle: string;
+  privacyDeleteCaseConfirmBody: string;
+  privacyDeleteAll: string;
+  privacyDeleteAllConfirmTitle: string;
+  privacyDeleteAllConfirmBody: string;
+  privacyDeleteAllButton: string;
+  privacyDeleteNotice: string;
+  privacyCaseDeletedNotice: string;
+  privacyAllDeletedNotice: string;
+  privacyAuditHeading: string;
+  privacyAuditEmpty: string;
+  privacyAuditSessionNote: string;
+  privacyAuditActions: Record<string, string>;
+  privacyDuplicateHeading: string;
+  privacyDuplicateNone: string;
+  privacyDuplicateLine: string;
+  privacyVaultSessionNote: string;
+  privacyBackHome: string;
+  duplicateLinkedNotice: string;
   exportTitle: string;
   exportIntro: string;
   exportCaseLabel: string;
@@ -241,6 +277,66 @@ export const strings: Record<Language, AppStrings> = {
     homeOpenTimeline: 'Open timeline',
     homeOpenCase: 'Complaint form',
     homeOpenExport: 'Export bundle',
+    homeOpenPrivacy: 'Privacy and safety',
+    safetyHeading: 'Safety cards',
+    safetyIntro:
+      'These numbers are offline contacts. Choose the role that fits your situation.',
+    safetyRoleEmergency: 'Emergency response',
+    safetyRoleCounselling: 'Counselling and support',
+    safetyRoleReporting: 'Reporting channel',
+    safetyDisclaimer:
+      'Calling a helpline does not guarantee safety or a result. This app is not the police and does not give legal advice.',
+    safetyHelplineLabels: {
+      police: 'Police',
+      rescue: 'Rescue',
+      pcsw: 'PCSW Helpline',
+      drf: 'DRF Helpline',
+      nccia: 'NCCIA Helpline',
+    },
+    privacyTitle: 'Privacy and safety',
+    privacyIntro:
+      'Review safety cards, permanently delete evidence or case data, and read the local action log.',
+    privacySafetyHeading: 'Helplines and what they do',
+    privacyDeleteHeading: 'Delete my data',
+    privacyDeleteItem: 'Delete this item',
+    privacyDeleteItemConfirmTitle: 'Permanently delete this item?',
+    privacyDeleteItemConfirmBody:
+      'This permanently deletes the private file, derived text, search index entries, tags and timeline links for “{name}”. This cannot be undone.',
+    privacyDeleteConfirmButton: 'Delete permanently',
+    privacyDeleteCase: 'Delete case and statement',
+    privacyDeleteCaseConfirmTitle: 'Delete the case and statement?',
+    privacyDeleteCaseConfirmBody:
+      'This deletes the case “{name}”, the complaint statement, the answers and manual timeline events. Saved evidence items stay until you delete them.',
+    privacyDeleteAll: 'Withdraw and delete all data',
+    privacyDeleteAllConfirmTitle: 'Withdraw and delete everything?',
+    privacyDeleteAllConfirmBody:
+      'This deletes every private evidence file, every export, the case and statement, the encrypted vault, the vault key and consent. The app returns to the start screen. This cannot be undone.',
+    privacyDeleteAllButton: 'Delete all data',
+    privacyDeleteNotice: 'The item and its private copy were deleted.',
+    privacyCaseDeletedNotice: 'The case and statement were deleted.',
+    privacyAllDeletedNotice: 'All data was deleted. Returning to the start screen.',
+    privacyAuditHeading: 'Local action log',
+    privacyAuditEmpty: 'No actions recorded yet.',
+    privacyAuditSessionNote:
+      'Vault unavailable: the action log is not saved in this build.',
+    privacyAuditActions: {
+      captured: 'Captured evidence',
+      imported: 'Imported evidence',
+      hashed: 'Hashed and saved evidence',
+      exported: 'Created export bundle',
+      shared: 'Opened share sheet',
+      deleted: 'Deleted data',
+      withdrawn: 'Withdrew and deleted all data',
+      consent_saved: 'Consent accepted',
+      consent_cleared: 'Consent cleared',
+    },
+    privacyDuplicateHeading: 'Duplicate files not added',
+    privacyDuplicateNone: 'No duplicates were linked.',
+    privacyDuplicateLine: 'Duplicate of saved item: {name}',
+    privacyVaultSessionNote:
+      'Vault unavailable: delete actions here apply only to this session and to app files.',
+    privacyBackHome: 'Back to home',
+    duplicateLinkedNotice: 'This file is already saved, so it was not added again. Both names are linked.',
     exportTitle: 'Export bundle',
     exportIntro:
       'Create complaint-bundle.zip on this phone with four PDFs, manifest.json, hashes.txt, offline verify.html and only the evidence files your privacy tiers allow.',
@@ -471,6 +567,66 @@ export const strings: Record<Language, AppStrings> = {
     homeOpenTimeline: 'ٹائم لائن کھولیں',
     homeOpenCase: 'شکایت کا فارم',
     homeOpenExport: 'بنڈل ایکسپورٹ کریں',
+    homeOpenPrivacy: 'پرائیویسی اور تحفظ',
+    safetyHeading: 'تحفظ کارڈز',
+    safetyIntro:
+      'یہ نمبر آف لائن رابطے ہیں۔ اپنی صورتحال کے مطابق کردار منتخب کریں۔',
+    safetyRoleEmergency: 'ہنگامی امداد',
+    safetyRoleCounselling: 'مشاورت اور مدد',
+    safetyRoleReporting: 'رپورٹنگ کا ذریعہ',
+    safetyDisclaimer:
+      'ہیلپ لائن پر کال کرنے سے تحفظ یا نتیجے کی ضمانت نہیں ملتی۔ یہ ایپ پولیس نہیں ہے اور قانونی مشورہ نہیں دیتی۔',
+    safetyHelplineLabels: {
+      police: 'پولیس',
+      rescue: 'ریسکیو',
+      pcsw: 'PCSW ہیلپ لائن',
+      drf: 'DRF ہیلپ لائن',
+      nccia: 'NCCIA ہیلپ لائن',
+    },
+    privacyTitle: 'پرائیویسی اور تحفظ',
+    privacyIntro:
+      'تحفظ کارڈز دیکھیں، شواہد یا کیس کا ڈیٹا مستقل طور پر حذف کریں، اور مقامی ایکشن لاگ پڑھیں۔',
+    privacySafetyHeading: 'ہیلپ لائنیں اور ان کا کردار',
+    privacyDeleteHeading: 'میرا ڈیٹا حذف کریں',
+    privacyDeleteItem: 'یہ آئٹم حذف کریں',
+    privacyDeleteItemConfirmTitle: 'یہ آئٹم مستقل حذف کریں؟',
+    privacyDeleteItemConfirmBody:
+      'یہ “{name}” کی نجی فائل، اخذ کردہ متن، تلاش انڈیکس اندراجات، ٹیگ اور ٹائم لائن لنکس مستقل طور پر حذف کر دے گا۔ اسے واپس نہیں لایا جا سکتا۔',
+    privacyDeleteConfirmButton: 'مستقل حذف کریں',
+    privacyDeleteCase: 'کیس اور بیان حذف کریں',
+    privacyDeleteCaseConfirmTitle: 'کیس اور بیان حذف کریں؟',
+    privacyDeleteCaseConfirmBody:
+      'یہ کیس “{name}”، شکایت کا بیان، جوابات اور دستی ٹائم لائن واقعات حذف کر دے گا۔ محفوظ شواہد تب تک رہیں گے جب تک آپ انہیں حذف نہ کریں۔',
+    privacyDeleteAll: 'دستبرداری اور سارا ڈیٹا حذف کریں',
+    privacyDeleteAllConfirmTitle: 'دستبرداری اور سب کچھ حذف کریں؟',
+    privacyDeleteAllConfirmBody:
+      'یہ ہر نجی شواہد فائل، ہر ایکسپورٹ، کیس اور بیان، انکرپٹڈ والٹ، والٹ چابی اور رضامندی حذف کر دے گا۔ ایپ ابتدائی اسکرین پر واپس آ جائے گی۔ اسے واپس نہیں لایا جا سکتا۔',
+    privacyDeleteAllButton: 'سارا ڈیٹا حذف کریں',
+    privacyDeleteNotice: 'آئٹم اور اس کی نجی کاپی حذف ہو گئی۔',
+    privacyCaseDeletedNotice: 'کیس اور بیان حذف ہو گیا۔',
+    privacyAllDeletedNotice: 'سارا ڈیٹا حذف ہو گیا۔ ابتدائی اسکرین پر واپس جا رہے ہیں۔',
+    privacyAuditHeading: 'مقامی ایکشن لاگ',
+    privacyAuditEmpty: 'ابھی کوئی ایکشن درج نہیں۔',
+    privacyAuditSessionNote:
+      'والٹ دستیاب نہیں: اس بلڈ میں ایکشن لاگ محفوظ نہیں ہوتا۔',
+    privacyAuditActions: {
+      captured: 'ثبوت کیپچر کیا',
+      imported: 'ثبوت درآمد کیا',
+      hashed: 'ثبوت ہیش اور محفوظ کیا',
+      exported: 'ایکسپورٹ بنڈل بنایا',
+      shared: 'شیئر شیٹ کھولی',
+      deleted: 'ڈیٹا حذف کیا',
+      withdrawn: 'دستبرداری اور سارا ڈیٹا حذف کیا',
+      consent_saved: 'رضامندی قبول کی',
+      consent_cleared: 'رضامندی ختم کی',
+    },
+    privacyDuplicateHeading: 'دہری فائلیں شامل نہیں کی گئیں',
+    privacyDuplicateNone: 'کوئی دہری فائل لنک نہیں ہوئی۔',
+    privacyDuplicateLine: 'محفوظ آئٹم کی دہری کاپی: {name}',
+    privacyVaultSessionNote:
+      'والٹ دستیاب نہیں: یہاں کے حذف ایکشن صرف اس سیشن اور ایپ فائلوں پر لاگو ہوتے ہیں۔',
+    privacyBackHome: 'ہوم پر واپس جائیں',
+    duplicateLinkedNotice: 'یہ فائل پہلے ہی محفوظ ہے، اس لیے دوبارہ شامل نہیں کی گئی۔ دونوں نام لنک ہو گئے ہیں۔',
     exportTitle: 'بنڈل ایکسپورٹ کریں',
     exportIntro:
       'اس فون پر complaint-bundle.zip بنائیں جس میں چار PDFs، manifest.json، hashes.txt، آف لائن verify.html اور صرف وہ شواہد ہوں جن کی آپ کے پرائیویسی لیول اجازت دیں۔',

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import type { DuplicateLink } from '../schemas/duplicate';
 import {
   artifactDraftSchema,
   MAX_INTAKE_FILES,
@@ -16,16 +17,19 @@ export type AddIntakeItemResult =
 
 export interface IntakeState {
   items: ArtifactDraft[];
+  duplicateLinks: DuplicateLink[];
   addItem: (draft: ArtifactDraft) => AddIntakeItemResult;
   updateItem: (id: string, patch: Partial<ArtifactDraft>) => ArtifactDraft | null;
   removeItem: (id: string) => ArtifactDraft | null;
   findBySha256: (sha256: string) => ArtifactDraft | null;
-  hydrate: (items: ArtifactDraft[]) => void;
+  addDuplicateLink: (link: DuplicateLink) => void;
+  hydrate: (items: ArtifactDraft[], duplicateLinks?: DuplicateLink[]) => void;
   clear: () => void;
 }
 
 const initialState = {
   items: [] as ArtifactDraft[],
+  duplicateLinks: [] as DuplicateLink[],
 };
 
 export const useIntakeStore = create<IntakeState>((set, get) => ({
@@ -75,7 +79,13 @@ export const useIntakeStore = create<IntakeState>((set, get) => ({
   },
   findBySha256: (sha256) =>
     get().items.find((item) => item.sha256 === sha256) ?? null,
-  hydrate: (items) => {
+  addDuplicateLink: (link) => {
+    if (get().duplicateLinks.some((entry) => entry.id === link.id)) {
+      return;
+    }
+    set({ duplicateLinks: [...get().duplicateLinks, link] });
+  },
+  hydrate: (items, duplicateLinks = []) => {
     const valid: ArtifactDraft[] = [];
     const seenIds = new Set<string>();
     const seenDigests = new Set<string>();
@@ -91,7 +101,10 @@ export const useIntakeStore = create<IntakeState>((set, get) => ({
       seenDigests.add(parsed.data.sha256);
       valid.push(parsed.data);
     }
-    set({ items: valid });
+    const validLinks = duplicateLinks.filter(
+      (link) => seenIds.has(link.artifactId) || valid.some((item) => item.id === link.artifactId),
+    );
+    set({ items: valid, duplicateLinks: validLinks });
   },
   clear: () => set(initialState),
 }));

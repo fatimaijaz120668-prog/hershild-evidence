@@ -5,6 +5,7 @@ import {
   type CaseRecord,
 } from '../schemas/case';
 import { consentRecordSchema, type ConsentRecord } from '../schemas/consent';
+import { duplicateLinkSchema, type DuplicateLink } from '../schemas/duplicate';
 import { artifactDraftSchema, type ArtifactDraft } from '../schemas/intake';
 import { parserSummarySchema, type ParserSummary } from '../schemas/parsers';
 import { redactionBoxesSchema, type PrivacyTier, type RedactionBox } from '../schemas/privacy';
@@ -49,6 +50,12 @@ export interface VaultStore {
   }): Promise<void>;
   listAudit(): Promise<VaultAuditEntry[]>;
   clearAll(): Promise<void>;
+  /** Hard-deletes one artifact and its derived rows, keeping a content-free audit tombstone. */
+  purgeArtifact?(id: string): Promise<void>;
+  /** Deletes the case draft and statement; saved evidence stays. */
+  clearCase?(): Promise<void>;
+  saveDuplicateLink?(link: DuplicateLink): Promise<void>;
+  listDuplicateLinks?(): Promise<DuplicateLink[]>;
 }
 
 interface ConsentRow {
@@ -396,7 +403,85 @@ export class SqliteVaultStore implements VaultStore {
     }));
   }
 
+  async purgeArtifact(id: string): Promise<void> {
+    const now = new Date().toISOString();
+    await this.db.runAsync('DELETE FROM artifact_tags WHERE artifact_id = ?', [id]);
+    await this.db.runAsync('DELETE FROM timeline_events WHERE artifact_id = ?', [id]);
+    await this.db.runAsync('DELETE FROM duplicate_links WHERE artifact_id = ?', [id]);
+    await this.db.runAsync('DELETE FROM artifact_fts WHERE artifact_id = ?', [id]);
+    await this.db.runAsync('DELETE FROM artifacts WHERE id = ?', [id]);
+    await this.db.runAsync(
+      'DELETE FROM tags WHERE id NOT IN (SELECT DISTINCT tag_id FROM artifact_tags)',
+    );
+    await this.appendAudit({ action: 'deleted', entityId: id, at: now, detail: null });
+  }
+
+  async clearCase(): Promise<void> {
+    const now = new Date().toISOString();
+    await this.db.runAsync('DELETE FROM timeline_events WHERE manual = 1');
+    await this.db.runAsync('DELETE FROM cases WHERE id = ?', [DEFAULT_CASE_ID]);
+    await this.ensureDefaultCase();
+    await this.appendAudit({ action: 'deleted', entityId: DEFAULT_CASE_ID, at: now, detail: null });
+  }
+
+  async saveDuplicateLink(link: DuplicateLink): Promise<void> {
+    const parsed = duplicateLinkSchema.safeParse(link);
+    if (!parsed.success) {
+      throw new VaultError('validation_failed', 'The duplicate link record is not valid.');
+    }
+    const value = parsed.data;
+    await this.db.runAsync(
+      `INSERT OR REPLACE INTO duplicate_links
+       (id, artifact_id, file_name, source_type, source_method, sha256, imported_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        value.id,
+        value.artifactId,
+        value.fileName,
+        value.sourceType,
+        value.sourceMethod,
+        value.sha256,
+        value.importedAt,
+        value.createdAt,
+      ],
+    );
+  }
+
+  async listDuplicateLinks(): Promise<DuplicateLink[]> {
+    const rows = await this.db.getAllAsync<{
+      id: string;
+      artifact_id: string;
+      file_name: string;
+      source_type: string;
+      source_method: string;
+      sha256: string;
+      imported_at: string;
+      created_at: string;
+    }>(
+      `SELECT id, artifact_id, file_name, source_type, source_method, sha256, imported_at, created_at
+       FROM duplicate_links ORDER BY created_at ASC, id ASC`,
+    );
+    const links: DuplicateLink[] = [];
+    for (const row of rows) {
+      const parsed = duplicateLinkSchema.safeParse({
+        id: row.id,
+        artifactId: row.artifact_id,
+        fileName: row.file_name,
+        sourceType: row.source_type,
+        sourceMethod: row.source_method,
+        sha256: row.sha256,
+        importedAt: row.imported_at,
+        createdAt: row.created_at,
+      });
+      if (parsed.success) {
+        links.push(parsed.data);
+      }
+    }
+    return links;
+  }
+
   async clearAll(): Promise<void> {
+    await this.db.execAsync('DELETE FROM duplicate_links');
     await this.db.execAsync('DELETE FROM artifact_tags');
     await this.db.execAsync('DELETE FROM tags');
     await this.db.execAsync('DELETE FROM artifact_fts');

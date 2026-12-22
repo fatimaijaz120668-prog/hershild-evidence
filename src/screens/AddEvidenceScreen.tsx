@@ -36,6 +36,7 @@ import {
   deleteArtifactFromVault,
   persistArtifactToVault,
 } from '../services/vaultService';
+import { recordDuplicateAttempt } from '../services/duplicateService';
 import {
   shareIntentToIntakeSelection,
   sharedIntakeKey,
@@ -98,6 +99,9 @@ export function AddEvidenceScreen() {
           deletePrivateCopy(draft.localUri);
           if (result.code === 'duplicate_digest') {
             setNotice(t.duplicateNotice);
+            if (result.existingId) {
+              void recordDuplicateAttempt({ existingId: result.existingId, duplicate: draft });
+            }
             continue;
           }
           setError(

@@ -78,6 +78,11 @@ export interface AppStrings {
   homeOpenCase: string;
   homeOpenExport: string;
   homeOpenPrivacy: string;
+  homeLoadDemo: string;
+  homeDemoConfirmTitle: string;
+  homeDemoConfirmBody: string;
+  homeDemoDoneTitle: string;
+  homeDemoDoneBody: string;
   safetyHeading: string;
   safetyIntro: string;
   safetyRoleEmergency: string;
@@ -318,6 +323,12 @@ export const strings: Record<Language, AppStrings> = {
     homeOpenCase: 'Complaint form',
     homeOpenExport: 'Export bundle',
     homeOpenPrivacy: 'Privacy and safety',
+    homeLoadDemo: 'Load synthetic demo case',
+    homeDemoConfirmTitle: 'Load synthetic demo data?',
+    homeDemoConfirmBody:
+      'This adds a made-up demo case, two made-up events and two made-up notes for QA. It contains no real person’s data and can be deleted on the Privacy and safety screen.',
+    homeDemoDoneTitle: 'Demo data loaded',
+    homeDemoDoneBody: 'Synthetic demo case added for testing.',
     safetyHeading: 'Safety cards',
     safetyIntro:
       'These numbers are offline contacts. Choose the role that fits your situation.',
@@ -643,6 +654,12 @@ export const strings: Record<Language, AppStrings> = {
     homeOpenCase: 'شکایت کا فارم',
     homeOpenExport: 'بنڈل ایکسپورٹ کریں',
     homeOpenPrivacy: 'پرائیویسی اور تحفظ',
+    homeLoadDemo: 'مصنوعی ڈیمو کیس لوڈ کریں',
+    homeDemoConfirmTitle: 'مصنوعی ڈیمو ڈیٹا لوڈ کریں؟',
+    homeDemoConfirmBody:
+      'یہ QA کے لیے ایک فرضی ڈیمو کیس، دو فرضی واقعات اور دو فرضی نوٹ شامل کرتا ہے۔ اس میں کسی حقیقی شخص کا ڈیٹا نہیں اور اسے پرائیویسی اور تحفظ اسکرین سے حذف کیا جا سکتا ہے۔',
+    homeDemoDoneTitle: 'ڈیمو ڈیٹا لوڈ ہو گیا',
+    homeDemoDoneBody: 'ٹیسٹنگ کے لیے مصنوعی ڈیمو کیس شامل ہو گیا۔',
     safetyHeading: 'تحفظ کارڈز',
     safetyIntro:
       'یہ نمبر آف لائن رابطے ہیں۔ اپنی صورتحال کے مطابق کردار منتخب کریں۔',

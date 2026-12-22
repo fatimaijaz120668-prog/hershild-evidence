@@ -1,0 +1,25 @@
+appId: com.hershildeevidence.app
+name: Privacy screen, safety cards and delete all
+---
+- launchApp
+- tapOn:
+    id: "home-open-privacy"
+- assertVisible:
+    id: "privacy-title"
+- assertVisible:
+    id: "safety-card-emergency-police"
+- assertVisible:
+    id: "safety-card-role-report-nccia"
+- assertVisible:
+    id: "privacy-audit"
+- tapOn:
+    id: "privacy-delete-case"
+- tapOn: "Delete permanently"
+- assertVisible:
+    id: "privacy-notice"
+- tapOn:
+    id: "privacy-delete-all"
+- tapOn:
+    id: "Delete all data"
+- assertVisible:
+    id: "onboarding-title"

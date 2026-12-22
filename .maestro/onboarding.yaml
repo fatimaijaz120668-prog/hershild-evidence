@@ -1,0 +1,15 @@
+appId: com.hershildeevidence.app
+name: Onboarding consent gate
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "onboarding-title"
+- tapOn:
+    id: "ack-not-legal-advice"
+- tapOn:
+    id: "ack-not-police"
+- tapOn:
+    id: "start-offline-button"
+- assertVisible:
+    id: "home-title"

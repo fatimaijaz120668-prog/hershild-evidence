@@ -205,4 +205,8 @@ context engine. The app follows the four codebase-guidance documents
 
 - **Step 14:** optional OpenTimestamps anchor on the Export screen (off by default). When turned on, only the SHA-256 digest of `complaint-bundle.zip` is sent over HTTPS to a public OpenTimestamps calendar (no file content, no account, no payment). The returned proof and `anchor.json` metadata are saved beside the bundle; offline, timeout, HTTP error and empty proof are reported honestly as "not created" and never fail the export.
 
-Evaluation and final documentation are built in the last proposal step.
+- **Step 15:** evaluation and QA support: deterministic synthetic demo seed (`src/services/demoSeed.ts`, also reachable from Home as "Load synthetic demo case"), performance measurement helper (`src/services/perfService.ts`) for device cold start/hash/export timings, Maestro flows in `.maestro/` (written, not run here), device QA checklist and final documentation/PPT in `deliverables/final-docs/`.
+
+## Device QA and known limits
+
+Device/emulator checks still to run on real hardware (see `deliverables/final-docs/device-qa-checklist.md`): SQLCipher open/decrypt and Keystore key, share-sheet intake, real pickers and camera, `expo-print` HTML→PDF with the embedded Urdu font, `expo-sharing` share sheet, T2 redaction overlay, T3 key display, Maestro flows, and performance timings. Automated checks pass on this machine; device-only behavior is not yet verified on a device.

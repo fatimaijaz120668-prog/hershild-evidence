@@ -201,4 +201,6 @@ context engine. The app follows the four codebase-guidance documents
 
 - **Step 12:** real `/privacy` screen with offline safety cards (emergency, counselling and reporting roles for 15, 1122, 1043, 0800-39393 and 1799, no safety guarantee wording), permanent single-item delete (private file, DB row, FTS, tags, timeline links, duplicate links and a content-free audit tombstone), case/statement delete, withdraw-and-delete-all (clears files, exports, vault, Keystore key, consent and memory stores, returns to onboarding), readable local action log, and persistent duplicate linking across restarts.
 
+- **Step 13:** all seven capture paths are live: screenshot/photo, chat export, link/profile text record, audio import, video import, PDF document and manual note (audio/video use the file picker only; microphone recording stays off). New files are saved into private storage with SHA-256 under the same 10 × 10 MB guardrails. Each item gets an honest low/medium/high quality label with a plain reason (not a truth score), and extracted chat/PDF/manual text is written to `artifact_fts.text_content` so search matches file content. New labels exist in English and Urdu with RTL text and 48dp targets.
+
 Evaluation and final documentation are built in the last proposal step.

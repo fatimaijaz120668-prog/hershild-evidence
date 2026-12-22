@@ -98,22 +98,26 @@ export async function pickImageFromGallery(): Promise<PickedIntakeFile | null> {
   }
 }
 
-export type DocumentIntakeKind = 'chat_export' | 'document';
+export type DocumentIntakeKind = 'chat_export' | 'document' | 'audio' | 'video';
+
+const DOCUMENT_TYPES: Record<DocumentIntakeKind, string[]> = {
+  chat_export: [
+    'text/plain',
+    'application/zip',
+    'application/x-zip-compressed',
+    'application/octet-stream',
+  ],
+  document: ['application/pdf'],
+  audio: ['audio/*'],
+  video: ['video/*'],
+};
 
 export async function pickDocumentFiles(
   kind: DocumentIntakeKind,
 ): Promise<PickedIntakeFile[] | null> {
   try {
     const result = await DocumentPicker.getDocumentAsync({
-      type:
-        kind === 'chat_export'
-          ? [
-              'text/plain',
-              'application/zip',
-              'application/x-zip-compressed',
-              'application/octet-stream',
-            ]
-          : ['application/pdf'],
+      type: DOCUMENT_TYPES[kind],
       multiple: kind === 'chat_export',
       copyToCacheDirectory: true,
     });
@@ -132,4 +136,14 @@ export async function pickDocumentFiles(
       'The document picker could not open. Try again.',
     );
   }
+}
+
+/** Imports an audio file with the document picker. Recording is not enabled. */
+export function pickAudioFiles(): Promise<PickedIntakeFile[] | null> {
+  return pickDocumentFiles('audio');
+}
+
+/** Imports a video file with the document picker. Recording is not enabled. */
+export function pickVideoFiles(): Promise<PickedIntakeFile[] | null> {
+  return pickDocumentFiles('video');
 }

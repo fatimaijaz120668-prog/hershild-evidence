@@ -8,7 +8,9 @@ import { Box } from '../components/ui/box';
 import { Button, ButtonText } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { HStack } from '../components/ui/hstack';
+import { Input, InputField } from '../components/ui/input';
 import { Text } from '../components/ui/text';
+import { Textarea, TextareaInput } from '../components/ui/textarea';
 import { VStack } from '../components/ui/vstack';
 import { strings } from '../i18n/strings';
 import {
@@ -20,15 +22,19 @@ import {
 import {
   IntakePickerError,
   capturePhotoWithCamera,
+  pickAudioFiles,
   pickDocumentFiles,
   pickImageFromGallery,
+  pickVideoFiles,
 } from '../services/intakePickers';
 import {
   IntakeError,
+  createTextArtifact,
   deletePrivateCopy,
   copyPickedFileToPrivateStorage,
   type PickedIntakeFile,
 } from '../services/intakeService';
+import { withDefaultQuality } from '../services/qualityService';
 import { formatBytes } from '../services/intakeGuards';
 import { formatParserInsight } from '../services/parserInsight';
 import { shortFingerprint } from '../services/sha256';
@@ -55,6 +61,8 @@ export function AddEvidenceScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linkText, setLinkText] = useState('');
+  const [noteText, setNoteText] = useState('');
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
   const handledShareKey = useRef<string | null>(null);
   const t = strings[language];
@@ -73,8 +81,16 @@ export function AddEvidenceScreen() {
         return t.pathScreenshotPhoto;
       case 'chat_export':
         return t.pathChatExport;
+      case 'link':
+        return t.pathLink;
+      case 'audio':
+        return t.pathAudio;
+      case 'video':
+        return t.pathVideo;
       case 'document':
         return t.pathDocument;
+      case 'manual_note':
+        return t.pathManualNote;
       default:
         return sourceType;
     }
@@ -88,12 +104,14 @@ export function AddEvidenceScreen() {
     for (const { file, sourceType } of entries) {
       try {
         const existingCount = useIntakeStore.getState().items.length;
-        const draft = await copyPickedFileToPrivateStorage({
-          file,
-          sourceType,
-          sourceMethod,
-          existingCount,
-        });
+        const draft = withDefaultQuality(
+          await copyPickedFileToPrivateStorage({
+            file,
+            sourceType,
+            sourceMethod,
+            existingCount,
+          }),
+        );
         const result = addItem(draft);
         if (!result.ok) {
           deletePrivateCopy(draft.localUri);
@@ -189,6 +207,52 @@ export function AddEvidenceScreen() {
       if (added > 0) {
         setNotice(`${t.addedNoticePrefix} ${added}`);
       }
+    } catch (caught) {
+      setError(errorMessageFor(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveTextEntry = async (sourceType: 'link' | 'manual_note', text: string) => {
+    if (busy) return;
+    if (text.trim().length === 0) {
+      setError(t.pathEmptyText);
+      setNotice(null);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const draft = withDefaultQuality(
+        await createTextArtifact({
+          sourceType,
+          text,
+          existingCount: useIntakeStore.getState().items.length,
+        }),
+      );
+      const result = addItem(draft);
+      if (!result.ok) {
+        deletePrivateCopy(draft.localUri);
+        if (result.code === 'duplicate_digest') {
+          setNotice(t.duplicateNotice);
+          if (result.existingId) {
+            void recordDuplicateAttempt({ existingId: result.existingId, duplicate: draft });
+          }
+        } else {
+          setError(
+            result.code === 'too_many_files'
+              ? t.intakeErrors.too_many_files
+              : t.intakeErrors.copy_failed,
+          );
+        }
+        return;
+      }
+      void persistArtifactToVault(result.item);
+      if (sourceType === 'link') setLinkText('');
+      else setNoteText('');
+      setNotice(`${t.addedNoticePrefix} 1`);
     } catch (caught) {
       setError(errorMessageFor(caught));
     } finally {
@@ -325,31 +389,80 @@ export function AddEvidenceScreen() {
           </Button>
         </Card>
 
-        <Card testID="path-link-profile" className="gap-1 border-border bg-card p-3">
+        <Card testID="path-link-profile" className="gap-2 border-border bg-card p-3">
           <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
             {t.pathLink}
           </Text>
-          <Text size="xs" className="text-muted-foreground">
-            {t.pathPlanned}
+          <Text size="xs" className="text-muted-foreground" style={isUrdu ? styles.urduBody : undefined}>
+            {t.pathLinkHint}
           </Text>
+          <Input className="border-border">
+            <InputField
+              testID="intake-link-input"
+              value={linkText}
+              maxLength={2000}
+              placeholder={t.pathLinkPlaceholder}
+              accessibilityLabel={t.pathLinkPlaceholder}
+              onChangeText={setLinkText}
+            />
+          </Input>
+          <Button
+            testID="intake-save-link"
+            variant="outline"
+            accessibilityLabel={t.pathLinkSave}
+            isDisabled={busy}
+            disabled={busy}
+            onPress={() => {
+              void saveTextEntry('link', linkText);
+            }}
+            style={styles.action}
+          >
+            <ButtonText>{t.pathLinkSave}</ButtonText>
+          </Button>
         </Card>
 
-        <Card testID="path-audio" className="gap-1 border-border bg-card p-3">
+        <Card testID="path-audio" className="gap-2 border-border bg-card p-3">
           <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
             {t.pathAudio}
           </Text>
-          <Text size="xs" className="text-muted-foreground">
-            {t.pathPlanned}
+          <Text size="xs" className="text-muted-foreground" style={isUrdu ? styles.urduBody : undefined}>
+            {t.pathAudioHint}
           </Text>
+          <Button
+            testID="intake-choose-audio"
+            variant="outline"
+            accessibilityLabel={t.pathAudioPick}
+            isDisabled={busy}
+            disabled={busy}
+            onPress={() =>
+              runPicker(pickAudioFiles, 'audio', 'document_picker')
+            }
+            style={styles.action}
+          >
+            <ButtonText>{t.pathAudioPick}</ButtonText>
+          </Button>
         </Card>
 
-        <Card testID="path-video" className="gap-1 border-border bg-card p-3">
+        <Card testID="path-video" className="gap-2 border-border bg-card p-3">
           <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
             {t.pathVideo}
           </Text>
-          <Text size="xs" className="text-muted-foreground">
-            {t.pathPlanned}
+          <Text size="xs" className="text-muted-foreground" style={isUrdu ? styles.urduBody : undefined}>
+            {t.pathVideoHint}
           </Text>
+          <Button
+            testID="intake-choose-video"
+            variant="outline"
+            accessibilityLabel={t.pathVideoPick}
+            isDisabled={busy}
+            disabled={busy}
+            onPress={() =>
+              runPicker(pickVideoFiles, 'video', 'document_picker')
+            }
+            style={styles.action}
+          >
+            <ButtonText>{t.pathVideoPick}</ButtonText>
+          </Button>
         </Card>
 
         <Card testID="path-document" className="gap-2 border-border bg-card p-3">
@@ -374,13 +487,36 @@ export function AddEvidenceScreen() {
           </Button>
         </Card>
 
-        <Card testID="path-manual-note" className="gap-1 border-border bg-card p-3">
+        <Card testID="path-manual-note" className="gap-2 border-border bg-card p-3">
           <Text bold className="text-foreground" style={isUrdu ? styles.urduHeading : undefined}>
             {t.pathManualNote}
           </Text>
-          <Text size="xs" className="text-muted-foreground">
-            {t.pathPlanned}
+          <Text size="xs" className="text-muted-foreground" style={isUrdu ? styles.urduBody : undefined}>
+            {t.pathManualHint}
           </Text>
+          <Textarea className="border-border">
+            <TextareaInput
+              testID="intake-note-input"
+              value={noteText}
+              maxLength={2000}
+              placeholder={t.pathManualPlaceholder}
+              accessibilityLabel={t.pathManualPlaceholder}
+              onChangeText={setNoteText}
+            />
+          </Textarea>
+          <Button
+            testID="intake-save-note"
+            variant="outline"
+            accessibilityLabel={t.pathManualSave}
+            isDisabled={busy}
+            disabled={busy}
+            onPress={() => {
+              void saveTextEntry('manual_note', noteText);
+            }}
+            style={styles.action}
+          >
+            <ButtonText>{t.pathManualSave}</ButtonText>
+          </Button>
         </Card>
       </VStack>
 
@@ -424,6 +560,15 @@ export function AddEvidenceScreen() {
                       className="text-primary"
                     >
                       {formatParserInsight(item.parserSummary, t)}
+                    </Text>
+                  ) : null}
+                  {item.quality ? (
+                    <Text
+                      testID={`intake-quality-${item.id}`}
+                      size="xs"
+                      className="text-muted-foreground"
+                    >
+                      {`${t.qualityPrefix}: ${t.qualityLabels[item.quality]}${item.qualityReason ? ` — ${item.qualityReason}` : ''}`}
                     </Text>
                   ) : null}
                 </VStack>

@@ -1,7 +1,9 @@
 import { File } from 'expo-file-system';
+import { unzipSync } from 'fflate';
 
 import type { ParserSummary } from '../../schemas/parsers';
 import type { IntakeSourceType } from '../../schemas/intake';
+import { decodeUtf8, hasMagic } from './bytes';
 import { parseImageMetadataBytes } from './imageMetadataParser';
 import { parsePdfBytes } from './pdfParser';
 import { parseWhatsAppBytes } from './whatsappParser';
@@ -44,6 +46,39 @@ export function parseArtifactBytes(input: ParseArtifactInput): ParserSummary | n
     }
   } catch {
     return null;
+  }
+}
+
+/** Extracts on-device searchable text from parsed PDF or chat export bytes. */
+export function extractSearchableText(input: ParseArtifactInput): string {
+  try {
+    if (input.sourceType === 'document') {
+      const summary = parsePdfBytes(input.bytes);
+      return summary?.format === 'pdf_text' ? summary.extractedText.slice(0, 10_000) : '';
+    }
+    if (input.sourceType === 'chat_export') {
+      const looksZip =
+        hasMagic(input.bytes, [0x50, 0x4b, 0x03, 0x04]) ||
+        input.fileName.toLowerCase().endsWith('.zip') ||
+        input.mimeType === 'application/zip' ||
+        input.mimeType === 'application/x-zip-compressed';
+      if (looksZip) {
+        let entries: Record<string, Uint8Array>;
+        try {
+          entries = unzipSync(input.bytes);
+        } catch {
+          return '';
+        }
+        const txtName = Object.keys(entries)
+          .filter((name) => name.toLowerCase().endsWith('.txt') && !name.startsWith('__MACOSX/'))
+          .sort((a, b) => a.localeCompare(b))[0];
+        return txtName ? decodeUtf8(entries[txtName]!).slice(0, 10_000) : '';
+      }
+      return decodeUtf8(input.bytes).slice(0, 10_000);
+    }
+    return '';
+  } catch {
+    return '';
   }
 }
 

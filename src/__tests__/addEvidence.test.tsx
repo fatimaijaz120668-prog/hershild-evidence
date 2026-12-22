@@ -16,17 +16,25 @@ import { useIntakeStore } from '../store/intakeStore';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
-type DocumentKind = 'chat_export' | 'document';
+type DocumentKind = 'chat_export' | 'document' | 'audio' | 'video';
 type CopyPickedInput = {
   file: PickedIntakeFile;
-  sourceType: 'screenshot_photo' | 'chat_export' | 'document';
+  sourceType: 'screenshot_photo' | 'chat_export' | 'document' | 'audio' | 'video';
   sourceMethod: 'camera' | 'gallery' | 'document_picker' | 'share_sheet';
+  existingCount: number;
+};
+type TextArtifactInput = {
+  sourceType: 'link' | 'manual_note';
+  text: string;
   existingCount: number;
 };
 const mockCapture = jest.fn<() => Promise<PickedIntakeFile | null>>();
 const mockPickGallery = jest.fn<() => Promise<PickedIntakeFile | null>>();
 const mockPickDocument = jest.fn<(kind: DocumentKind) => Promise<PickedIntakeFile[] | null>>();
+const mockPickAudio = jest.fn<() => Promise<PickedIntakeFile[] | null>>();
+const mockPickVideo = jest.fn<() => Promise<PickedIntakeFile[] | null>>();
 const mockCopy = jest.fn<(input: CopyPickedInput) => Promise<ArtifactDraft>>();
+const mockCreateText = jest.fn<(input: TextArtifactInput) => Promise<ArtifactDraft>>();
 const mockDelete = jest.fn<(uri: string) => void>();
 const mockResetShareIntent = jest.fn();
 let mockHasShareIntent = false;
@@ -74,6 +82,8 @@ jest.mock('../services/intakePickers', () => {
     capturePhotoWithCamera: () => mockCapture(),
     pickImageFromGallery: () => mockPickGallery(),
     pickDocumentFiles: (kind: DocumentKind) => mockPickDocument(kind),
+    pickAudioFiles: () => mockPickAudio(),
+    pickVideoFiles: () => mockPickVideo(),
   };
 });
 
@@ -89,6 +99,7 @@ jest.mock('../services/intakeService', () => {
   return {
     IntakeError: MockIntakeError,
     copyPickedFileToPrivateStorage: (input: CopyPickedInput) => mockCopy(input),
+    createTextArtifact: (input: TextArtifactInput) => mockCreateText(input),
     deletePrivateCopy: (uri: string) => mockDelete(uri),
   };
 });
@@ -125,7 +136,10 @@ describe('AddEvidenceScreen', () => {
     mockCapture.mockReset();
     mockPickGallery.mockReset();
     mockPickDocument.mockReset();
+    mockPickAudio.mockReset();
+    mockPickVideo.mockReset();
     mockCopy.mockReset();
+    mockCreateText.mockReset();
     mockDelete.mockReset();
     mockResetShareIntent.mockClear();
     mockHasShareIntent = false;
@@ -148,7 +162,11 @@ describe('AddEvidenceScreen', () => {
     expect(screen.getByTestId('path-manual-note')).toBeOnTheScreen();
     expect(screen.getByTestId('intake-empty')).toBeOnTheScreen();
     expect(screen.getByTestId('intake-count')).toHaveTextContent('Saved files: 0 / 10');
-    expect(screen.getAllByText('Planned for a later step')).toHaveLength(4);
+    expect(screen.queryAllByText('Planned for a later step')).toHaveLength(0);
+    expect(screen.getByTestId('intake-save-link')).toBeOnTheScreen();
+    expect(screen.getByTestId('intake-save-note')).toBeOnTheScreen();
+    expect(screen.getByTestId('intake-choose-audio')).toBeOnTheScreen();
+    expect(screen.getByTestId('intake-choose-video')).toBeOnTheScreen();
   });
 
   it('copies a chosen screenshot into private storage and lists it', async () => {
@@ -475,5 +493,96 @@ describe('AddEvidenceScreen', () => {
     await renderScreen();
     await fireEvent.press(screen.getByTestId('intake-back-home'));
     expect(mockReplace).toHaveBeenCalledWith('/home');
+  });
+
+  it('saves a manual note and a link record with quality labels', async () => {
+    mockCreateText
+      .mockResolvedValueOnce({
+        ...makeDraft('art_note', 'manual-note-202612220800.txt'),
+        sourceType: 'manual_note',
+        sourceMethod: 'manual',
+        mimeType: 'text/plain',
+      })
+      .mockResolvedValueOnce({
+        ...makeDraft('art_link', 'link-record-202612220801.txt'),
+        sourceType: 'link',
+        sourceMethod: 'manual',
+        mimeType: 'text/plain',
+      });
+
+    await renderScreen();
+    await fireEvent.changeText(
+      screen.getByTestId('intake-note-input'),
+      'He messaged me late at night',
+    );
+    await fireEvent.press(screen.getByTestId('intake-save-note'));
+    await waitFor(() => expect(mockCreateText).toHaveBeenCalledTimes(1));
+    expect(mockCreateText).toHaveBeenCalledWith({
+      sourceType: 'manual_note',
+      text: 'He messaged me late at night',
+      existingCount: 0,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('intake-quality-art_note')).toHaveTextContent(/^Quality: Medium/),
+    );
+
+    await fireEvent.changeText(screen.getByTestId('intake-link-input'), 'https://example.com/profile');
+    await fireEvent.press(screen.getByTestId('intake-save-link'));
+    await waitFor(() => expect(mockCreateText).toHaveBeenCalledTimes(2));
+    expect(useIntakeStore.getState().items).toHaveLength(2);
+    expect(screen.getByTestId('intake-quality-art_link')).toHaveTextContent(/^Quality: Low/);
+  });
+
+  it('imports audio and video files through the pickers', async () => {
+    const audioFile: PickedIntakeFile = {
+      uri: 'content://docs/voice.m4a',
+      fileName: 'voice.m4a',
+      mimeType: 'audio/mp4',
+      sizeBytes: 4096,
+    };
+    const videoFile: PickedIntakeFile = {
+      uri: 'content://docs/clip.mp4',
+      fileName: 'clip.mp4',
+      mimeType: 'video/mp4',
+      sizeBytes: 8192,
+    };
+    mockPickAudio.mockResolvedValueOnce([audioFile]);
+    mockPickVideo.mockResolvedValueOnce([videoFile]);
+    mockCopy
+      .mockResolvedValueOnce({
+        ...makeDraft('art_audio', 'voice.m4a'),
+        sourceType: 'audio',
+        sourceMethod: 'document_picker',
+        mimeType: 'audio/mp4',
+      })
+      .mockResolvedValueOnce({
+        ...makeDraft('art_video', 'clip.mp4'),
+        sourceType: 'video',
+        sourceMethod: 'document_picker',
+        mimeType: 'video/mp4',
+      });
+
+    await renderScreen();
+    await fireEvent.press(screen.getByTestId('intake-choose-audio'));
+    await waitFor(() =>
+      expect(mockCopy).toHaveBeenCalledWith({
+        file: audioFile,
+        sourceType: 'audio',
+        sourceMethod: 'document_picker',
+        existingCount: 0,
+      }),
+    );
+    await waitFor(() => expect(useIntakeStore.getState().items).toHaveLength(1));
+
+    await fireEvent.press(screen.getByTestId('intake-choose-video'));
+    await waitFor(() =>
+      expect(mockCopy).toHaveBeenCalledWith({
+        file: videoFile,
+        sourceType: 'video',
+        sourceMethod: 'document_picker',
+        existingCount: 1,
+      }),
+    );
+    await waitFor(() => expect(useIntakeStore.getState().items).toHaveLength(2));
   });
 });

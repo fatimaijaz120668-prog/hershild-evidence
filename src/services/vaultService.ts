@@ -78,8 +78,9 @@ export async function hydrateVaultIntoStores(
   }
   const consent = await vault.loadConsent();
   const artifacts = consent ? await vault.listArtifacts() : [];
+  const duplicateLinks = consent ? (await vault.listDuplicateLinks?.()) ?? [] : [];
   useConsentStore.getState().hydrateFromVault(consent);
-  useIntakeStore.getState().hydrate(artifacts);
+  useIntakeStore.getState().hydrate(artifacts, duplicateLinks);
   return {
     available: true,
     consentLoaded: consent !== null,

@@ -22,6 +22,7 @@ export function HomeScreen() {
   const router = useRouter();
   const language = useConsentStore((state) => state.language);
   const items = useIntakeStore((state) => state.items);
+  const duplicateLinks = useIntakeStore((state) => state.duplicateLinks);
   const t = strings[language];
   const isUrdu = language === 'ur';
 
@@ -105,6 +106,18 @@ export function HomeScreen() {
                     {formatParserInsight(item.parserSummary, t)}
                   </Text>
                 ) : null}
+                {duplicateLinks
+                  .filter((link) => link.artifactId === item.id)
+                  .map((link) => (
+                    <Text
+                      key={link.id}
+                      testID={`home-duplicate-${item.id}-${link.id}`}
+                      size="xs"
+                      className="text-warning"
+                    >
+                      {t.privacyDuplicateLine.replace('{name}', link.fileName)}
+                    </Text>
+                  ))}
               </Box>
             ))}
           </VStack>
@@ -143,6 +156,15 @@ export function HomeScreen() {
           style={styles.cta}
         >
           <ButtonText>{t.homeOpenExport}</ButtonText>
+        </Button>
+        <Button
+          testID="home-open-privacy"
+          variant="outline"
+          accessibilityLabel={t.homeOpenPrivacy}
+          onPress={() => router.push('/privacy')}
+          style={styles.cta}
+        >
+          <ButtonText>{t.homeOpenPrivacy}</ButtonText>
         </Button>
       </Card>
 

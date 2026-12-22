@@ -1,0 +1,29 @@
+appId: com.hershildeevidence.app
+name: Demo case, complaint form and export
+---
+- launchApp
+- tapOn:
+    id: "home-load-demo"
+- tapOn: "Load synthetic demo case"
+- assertVisible:
+    id: "home-open-case"
+- tapOn:
+    id: "home-open-case"
+- assertVisible:
+    id: "complaint-title"
+- tapOn:
+    id: "complaint-generate"
+- tapOn:
+    id: "complaint-save"
+- tapOn:
+    id: "complaint-back-home"
+- tapOn:
+    id: "home-open-export"
+- assertVisible:
+    id: "export-generate"
+- tapOn:
+    id: "export-generate"
+- assertVisible:
+    id: "export-file-name"
+- assertVisible:
+    id: "export-share"

@@ -1,0 +1,26 @@
+appId: com.hershildeevidence.app
+name: Add manual note and link record
+---
+- launchApp
+- tapOn:
+    id: "home-add-evidence"
+- assertVisible:
+    id: "path-manual-note"
+- tapOn:
+    id: "intake-note-input"
+- inputText: "Maestro synthetic note for QA"
+- tapOn:
+    id: "intake-save-note"
+- assertVisible:
+    id: "intake-notice"
+- scrollUntilVisible:
+    element:
+      id: "intake-link-input"
+    direction: DOWN
+- tapOn:
+    id: "intake-link-input"
+- inputText: "https://example.com/maestro-demo"
+- tapOn:
+    id: "intake-save-link"
+- assertVisible:
+    id: "intake-count"

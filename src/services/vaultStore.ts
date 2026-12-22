@@ -9,6 +9,7 @@ import { duplicateLinkSchema, type DuplicateLink } from '../schemas/duplicate';
 import { artifactDraftSchema, type ArtifactDraft } from '../schemas/intake';
 import { parserSummarySchema, type ParserSummary } from '../schemas/parsers';
 import { redactionBoxesSchema, type PrivacyTier, type RedactionBox } from '../schemas/privacy';
+import { searchableTextFor } from './qualityService';
 import type { VaultDatabase } from './vaultDatabase';
 import { VaultError } from './vaultDatabase';
 import { DEFAULT_CASE_ID } from './vaultSchema';
@@ -90,6 +91,7 @@ interface ArtifactRow {
   description?: string | null;
   redaction_boxes?: string | null;
   parser_summary?: string | null;
+  text_content?: string | null;
 }
 
 interface AuditRow {
@@ -157,6 +159,7 @@ function rowToDraft(row: ArtifactRow): ArtifactDraft | null {
     ...(privacyTier ? { privacyTier } : {}),
     ...(row.description ? { description: row.description } : {}),
     ...(redactionBoxes ? { redactionBoxes } : {}),
+    ...(row.text_content ? { textContent: row.text_content } : {}),
   });
   return parsed.success ? parsed.data : null;
 }
@@ -277,7 +280,7 @@ export class SqliteVaultStore implements VaultStore {
     const rows = await this.db.getAllAsync<ArtifactRow>(
       `SELECT id, source_type, source_method, file_name, mime_type,
               size_bytes, local_uri, imported_at, sha256, status,
-              privacy_tier, description, redaction_boxes, parser_summary
+              privacy_tier, description, redaction_boxes, parser_summary, text_content
        FROM artifacts
        WHERE deleted_at IS NULL
        ORDER BY imported_at ASC, id ASC`,
@@ -326,10 +329,17 @@ export class SqliteVaultStore implements VaultStore {
         value.parserSummary ? JSON.stringify(value.parserSummary) : null,
       ],
     );
+    const searchText = searchableTextFor(value);
+    if (searchText.length > 0 || value.textContent) {
+      await this.db.runAsync(
+        'UPDATE artifacts SET text_content = ? WHERE id = ?',
+        [searchText, value.id],
+      );
+    }
     await this.db.runAsync('DELETE FROM artifact_fts WHERE artifact_id = ?', [value.id]);
     await this.db.runAsync(
       'INSERT INTO artifact_fts (artifact_id, file_name, text_content, tags) VALUES (?, ?, ?, ?)',
-      [value.id, value.fileName, '', ''],
+      [value.id, value.fileName, searchText, ''],
     );
     await this.appendAudit({
       action: 'hashed',
@@ -360,7 +370,7 @@ export class SqliteVaultStore implements VaultStore {
     const row = await this.db.getFirstAsync<ArtifactRow>(
       `SELECT id, source_type, source_method, file_name, mime_type,
               size_bytes, local_uri, imported_at, sha256, status,
-              privacy_tier, description, redaction_boxes, parser_summary
+              privacy_tier, description, redaction_boxes, parser_summary, text_content
        FROM artifacts
        WHERE sha256 = ? AND deleted_at IS NULL
        LIMIT 1`,

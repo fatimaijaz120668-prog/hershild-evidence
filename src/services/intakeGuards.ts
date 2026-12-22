@@ -33,8 +33,28 @@ const IMAGE_EXTENSION_MIME: Record<string, string> = {
   bmp: 'image/bmp',
 };
 
+const AUDIO_EXTENSION_MIME: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  opus: 'audio/opus',
+  amr: 'audio/amr',
+};
+
+const VIDEO_EXTENSION_MIME: Record<string, string> = {
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  mkv: 'video/x-matroska',
+  '3gp': 'video/3gpp',
+};
+
 const EXTENSION_MIME: Record<string, string> = {
   ...IMAGE_EXTENSION_MIME,
+  ...AUDIO_EXTENSION_MIME,
+  ...VIDEO_EXTENSION_MIME,
   txt: 'text/plain',
   zip: 'application/zip',
   pdf: 'application/pdf',
@@ -108,6 +128,13 @@ export function isSupportedForSource(
       );
     case 'document':
       return mimeType === 'application/pdf' || extension === 'pdf';
+    case 'audio':
+      return mimeType.startsWith('audio/') || extension in AUDIO_EXTENSION_MIME;
+    case 'video':
+      return mimeType.startsWith('video/') || extension in VIDEO_EXTENSION_MIME;
+    case 'link':
+    case 'manual_note':
+      return mimeType === 'text/plain' || extension === 'txt';
     default:
       return false;
   }

@@ -51,6 +51,19 @@ export interface AppStrings {
   chooseDocument: string;
   pathManualNote: string;
   pathPlanned: string;
+  pathLinkHint: string;
+  pathLinkPlaceholder: string;
+  pathLinkSave: string;
+  pathManualHint: string;
+  pathManualPlaceholder: string;
+  pathManualSave: string;
+  pathAudioHint: string;
+  pathAudioPick: string;
+  pathVideoHint: string;
+  pathVideoPick: string;
+  pathEmptyText: string;
+  qualityPrefix: string;
+  qualityLabels: Record<'low' | 'medium' | 'high', string>;
   remove: string;
   removeTitle: string;
   removeConfirmBody: string;
@@ -262,6 +275,24 @@ export const strings: Record<Language, AppStrings> = {
     chooseDocument: 'Choose PDF',
     pathManualNote: 'Manual note',
     pathPlanned: 'Planned for a later step',
+    pathLinkHint:
+      'Save a link, username or short text note. It is stored as a text file on this phone.',
+    pathLinkPlaceholder: 'Paste a link or write a profile name',
+    pathLinkSave: 'Save link or profile',
+    pathManualHint: 'Write your own note about what happened. It is not original proof, but it adds context.',
+    pathManualPlaceholder: 'Write your note here',
+    pathManualSave: 'Save manual note',
+    pathAudioHint: 'Choose an audio file (up to 10 MB). Recording from the microphone is not enabled.',
+    pathAudioPick: 'Choose audio file',
+    pathVideoHint: 'Choose a video file (up to 10 MB). Recording is not enabled.',
+    pathVideoPick: 'Choose video file',
+    pathEmptyText: 'Write something before saving.',
+    qualityPrefix: 'Quality',
+    qualityLabels: {
+      low: 'Low',
+      medium: 'Medium',
+      high: 'High',
+    },
     remove: 'Remove',
     removeTitle: 'Remove item?',
     removeConfirmBody: 'This deletes the private copy of "{name}".',
@@ -552,6 +583,24 @@ export const strings: Record<Language, AppStrings> = {
     chooseDocument: 'PDF منتخب کریں',
     pathManualNote: 'دستی نوٹ',
     pathPlanned: 'بعد کے مرحلے کے لیے منصوبہ',
+    pathLinkHint:
+      'لنک، یوزر نیم یا مختصر متن محفوظ کریں۔ یہ اس فون پر متن کی فائل بن کر رہتا ہے۔',
+    pathLinkPlaceholder: 'لنک پیسٹ کریں یا پروفائل کا نام لکھیں',
+    pathLinkSave: 'لنک یا پروفائل محفوظ کریں',
+    pathManualHint: 'جو ہوا اس کے بارے میں اپنا نوٹ لکھیں۔ یہ اصل ثبوت نہیں، لیکن سیاق و سباق دیتا ہے۔',
+    pathManualPlaceholder: 'اپنا نوٹ یہاں لکھیں',
+    pathManualSave: 'دستی نوٹ محفوظ کریں',
+    pathAudioHint: 'آڈیو فائل منتخب کریں (10 MB تک)۔ مائیکروفون سے ریکارڈنگ فعال نہیں ہے۔',
+    pathAudioPick: 'آڈیو فائل منتخب کریں',
+    pathVideoHint: 'ویڈیو فائل منتخب کریں (10 MB تک)۔ ریکارڈنگ فعال نہیں ہے۔',
+    pathVideoPick: 'ویڈیو فائل منتخب کریں',
+    pathEmptyText: 'محفوظ کرنے سے پہلے کچھ لکھیں۔',
+    qualityPrefix: 'معیار',
+    qualityLabels: {
+      low: 'کم',
+      medium: 'درمیانہ',
+      high: 'زیادہ',
+    },
     remove: 'ہٹائیں',
     removeTitle: 'آئٹم ہٹائیں؟',
     removeConfirmBody: 'یہ "{name}" کی نجی کاپی حذف کر دے گا۔',

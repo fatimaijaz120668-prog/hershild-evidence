@@ -9,7 +9,11 @@ export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const intakeSourceTypes = [
   'screenshot_photo',
   'chat_export',
+  'link',
+  'audio',
+  'video',
   'document',
+  'manual_note',
 ] as const;
 export type IntakeSourceType = (typeof intakeSourceTypes)[number];
 
@@ -18,6 +22,8 @@ export const intakeSourceMethods = [
   'gallery',
   'document_picker',
   'share_sheet',
+  'recorder',
+  'manual',
 ] as const;
 export type IntakeSourceMethod = (typeof intakeSourceMethods)[number];
 
@@ -45,6 +51,8 @@ export const artifactDraftSchema = z.object({
   qualityReason: z.string().max(300).nullable().optional(),
   description: z.string().max(500).optional(),
   redactionBoxes: redactionBoxesSchema.optional(),
+  /** Searchable text derived on-device (chat text, PDF text, manual/link text). */
+  textContent: z.string().max(2_000_000).optional(),
 });
 
 export type ArtifactDraft = z.infer<typeof artifactDraftSchema>;

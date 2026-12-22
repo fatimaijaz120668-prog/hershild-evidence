@@ -40,7 +40,7 @@ describe('intake schema and guardrails', () => {
       status: 'ready',
       sha256: 'a'.repeat(64),
     };
-    expect(artifactDraftSchema.safeParse({ ...base, sourceType: 'link' }).success).toBe(false);
+    expect(artifactDraftSchema.safeParse({ ...base, sourceType: 'unknown_source' }).success).toBe(false);
     expect(artifactDraftSchema.safeParse({ ...base, sha256: 'abc' }).success).toBe(false);
     expect(artifactDraftSchema.safeParse({ ...base, sha256: 'A'.repeat(64) }).success).toBe(false);
     expect(artifactDraftSchema.safeParse({ ...base, status: 'pending' }).success).toBe(false);
